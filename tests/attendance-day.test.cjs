@@ -23,8 +23,14 @@ test("public ranking retrieves late legacy attendance in the activity month and 
       removed: {studentId:"demo", activityId:"november", archived:true, timestamp:recorded},
     },
     department_tasks: {},
+    public_cache: {},
   };
-  const document = (name,id) => ({id, exists:true, data:()=>data[name][id]});
+  const reads = { ledgers: 0, cache: 0 };
+  const document = (name,id) => ({
+    id, exists:id in data[name], data:()=>data[name][id],
+    async get() { if (name === "public_cache") reads.cache++; return document(name,id); },
+    async set(value) { data[name][id] = value; },
+  });
   function collection(name, filters = []) {
     return {
       where(field, op, value) { return collection(name,[...filters, row => {
@@ -37,22 +43,37 @@ test("public ranking retrieves late legacy attendance in the activity month and 
       }]); },
       select() { return this; },
       doc(id) { return document(name,id); },
-      async get() { return {docs:Object.entries(data[name]).filter(([,row]) => filters.every(f=>f(row))).map(([id]) => document(name,id))}; },
+      async get() { if (name !== "activities") reads.ledgers++; return {docs:Object.entries(data[name]).filter(([,row]) => filters.every(f=>f(row))).map(([id]) => document(name,id))}; },
     };
   }
-  const {GET} = load("app/api/public/member-report/route.ts", {
+  // Each load is a fresh server instance with an empty in-memory cache.
+  const startServer = () => load("app/api/public/member-report/route.ts", {
     "@/lib/firebase-admin": {adminDb:()=>({collection,getAll:async (...refs)=>refs.slice(0,-1)})},
     "@/lib/attendance-day":{attendanceDay},
     "@/lib/monthly-report":load("lib/monthly-report.ts"),
-  });
-  async function ranking(month) {
+  }).GET;
+  async function ranking(month, GET = server) {
     const response = await GET(new Request("http://localhost/?month="+month));
     assert.equal(response.status,200);
     return (await response.json()).rows;
   }
+  const server = startServer();
   const rows = await ranking("2026-11");
   assert.equal(rows.length,1);
   assert.equal(rows[0].group,2);
   assert.equal(rows[0].points,14);
+  assert.deepEqual(data.public_cache["ranking-2026-11"].rows, rows, "the result is stored for other servers");
+
+  const { ledgers, cache } = reads;
+  assert.ok(ledgers > 0);
+  assert.deepEqual(await ranking("2026-11"), rows);
+  assert.deepEqual(reads, { ledgers, cache }, "the same server answers from memory, with no reads");
+  assert.deepEqual(await ranking("2026-11", startServer()), rows);
+  assert.deepEqual(reads, { ledgers, cache: cache + 1 }, "a new server reads only the stored result");
+
+  data.public_cache["ranking-2026-11"].computedAt = 0;
+  assert.deepEqual(await ranking("2026-11", startServer()), rows);
+  assert.ok(reads.ledgers > ledgers, "an expired result is computed again");
+
   assert.deepEqual(await ranking("2026-12"),[]);
 });

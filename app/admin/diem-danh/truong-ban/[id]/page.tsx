@@ -240,16 +240,16 @@ export default function TrangChiTietBan({
     return (
       <div className="min-h-screen bg-slate-50 flex flex-col justify-center items-center p-6 text-center select-none font-sans">
         <div className="bg-white p-8 rounded-3xl border border-slate-200 shadow-xl max-w-md w-full space-y-4">
-          <div className="w-12 h-12 bg-rose-50 text-rose-600 font-black rounded-2xl flex items-center justify-center mx-auto border border-rose-200 text-sm">
+          <div className="w-12 h-12 bg-rose-50 text-rose-600 font-semibold rounded-2xl flex items-center justify-center mx-auto border border-rose-200 text-sm">
             KHOA
           </div>
-          <h2 className="text-lg font-black text-slate-900 uppercase">Không Có Quyền Truy Cập</h2>
+          <h2 className="text-lg font-semibold text-slate-900">Không có quyền truy cập</h2>
           <p className="text-xs text-slate-500 leading-relaxed">
             Tài khoản của bạn không được phân quyền quản lý <strong>BAN {tenBan.toUpperCase()}</strong>. Vui lòng quay lại hoặc liên hệ Quản trị viên.
           </p>
           <Link
             href="/admin/diem-danh/truong-ban"
-            className="inline-block px-5 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold uppercase transition hover:bg-slate-800 cursor-pointer"
+            className="inline-block px-5 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold transition hover:bg-slate-800 cursor-pointer"
           >
             Quay Lại Trang Chủ Ban
           </Link>
@@ -286,7 +286,7 @@ export default function TrangChiTietBan({
         <div hidden={workspace !== "activities"}>{openedActivities && <DepartmentActivities department={banSlug}/>}</div>
         {loadError && <p role="alert" className="text-red-700">{loadError}</p>}
         <div hidden={workspace !== "members"} className="space-y-4">
-        <div><h2 className="text-xl font-bold">Nhân sự Ban {tenBan}</h2><p className="mt-1 text-sm text-slate-600">Tra cứu thành viên, chuyên môn và lịch sử tham gia.</p></div>
+        <div><h2 className="text-xl font-semibold">Nhân sự Ban {tenBan}</h2><p className="mt-1 text-sm text-slate-600">Tra cứu thành viên, chuyên môn và lịch sử tham gia.</p></div>
         <div className="bg-white border border-slate-300 rounded-2xl p-3.5 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="w-full sm:flex-1 relative">
             <input
@@ -295,13 +295,13 @@ export default function TrangChiTietBan({
               placeholder={`Tìm kiếm thành viên Ban ${tenBan} theo MSSV, Họ tên hoặc Mảng...`}
               value={tuKhoa}
               onChange={(e) => setTuKhoa(e.target.value)}
-              className="w-full bg-slate-100/80 border border-slate-300 rounded-xl px-4 py-2.5 text-xs text-slate-900 font-bold placeholder:text-slate-500 outline-none focus:bg-white focus:border-[#0284c7] transition"
+              className="w-full bg-slate-100/80 border border-slate-300 rounded-xl px-4 py-2.5 text-xs text-slate-900 font-semibold placeholder:text-slate-500 outline-none focus:bg-white focus:border-[#0284c7] transition"
             />
             {tuKhoa && (
               <button
                 type="button"
                 onClick={() => setTuKhoa("")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 hover:text-slate-700 px-1"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-600 hover:text-slate-700 px-1"
               >
                 Xóa
               </button>
@@ -309,64 +309,64 @@ export default function TrangChiTietBan({
           </div>
 
           <div className="shrink-0">
-            <span className="inline-block text-xs font-bold text-sky-800 bg-sky-50 border border-sky-200 px-3.5 py-2 rounded-xl">
+            <span className="inline-block text-xs font-semibold text-sky-800 bg-sky-50 border border-sky-200 px-3.5 py-2 rounded-xl">
               Sĩ số: {danhSachLoc.length} / {members.length} thành viên
             </span>
           </div>
         </div>
 
         <div className="space-y-3 md:hidden">
-          {loading ? <p>Đang tải danh sách…</p> : !danhSachLoc.length ? <p>Không có thành viên phù hợp.</p> : danhSachLoc.map(m=><article key={m.id} className="space-y-3 rounded-2xl border bg-white p-4"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><h2 className="break-words font-bold">{m.fullName}</h2><p className="mt-1 font-mono text-sm text-sky-700">{m.studentId}</p></div><span className="shrink-0 text-sm font-semibold text-emerald-700">{m.soBuoiDiemDanh} buổi</span></div><p className="text-sm text-slate-600">{m.specialty} · {m.group}</p><button type="button" onClick={()=>handleMoModal(m)} className="min-h-11 w-full rounded-xl bg-sky-600 px-4 py-3 text-sm font-semibold text-white">{currentUser.role === "Quản trị viên" ? "Gửi duyệt theo buổi" : "Gửi duyệt"}</button>{currentUser.role === "Quản trị viên" && <RequestMemberTransfer id={m.id} name={m.fullName}/>}</article>)}
+          {loading ? <p>Đang tải danh sách…</p> : !danhSachLoc.length ? <p>Không có thành viên phù hợp.</p> : danhSachLoc.map(m=><article key={m.id} className="space-y-3 rounded-2xl border bg-white p-4"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><h2 className="break-words font-semibold">{m.fullName}</h2><p className="mt-1 tabular-nums text-sm text-sky-700">{m.studentId}</p></div><span className="shrink-0 text-sm font-semibold text-emerald-700">{m.soBuoiDiemDanh} buổi</span></div><p className="text-sm text-slate-600">{m.specialty} · {m.group}</p><button type="button" onClick={()=>handleMoModal(m)} className="min-h-11 w-full rounded-xl bg-sky-600 px-4 py-3 text-sm font-semibold text-white">{currentUser.role === "Quản trị viên" ? "Gửi duyệt theo buổi" : "Gửi duyệt"}</button>{currentUser.role === "Quản trị viên" && <RequestMemberTransfer id={m.id} name={m.fullName}/>}</article>)}
         </div>
         <div className="hidden md:block bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse whitespace-nowrap">
               <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500">
                   <th className="px-5 py-3.5 text-center w-12">#</th>
-                  <th className="px-5 py-3.5">Họ và Tên</th>
+                  <th className="px-5 py-3.5">Họ và tên</th>
                   <th className="px-5 py-3.5">MSSV</th>
-                  <th className="px-5 py-3.5">Mảng Chuyên Môn</th>
+                  <th className="px-5 py-3.5">Mảng chuyên môn</th>
                   <th className="px-5 py-3.5 text-center">Tổ Sinh Hoạt</th>
-                  <th className="px-5 py-3.5 text-center">Tổng Buổi Điểm Danh</th>
+                  <th className="px-5 py-3.5 text-center">Số buổi mảng</th>
                   <th className="px-5 py-3.5 text-right">Hành Động</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
                 {loading ? (
                   <tr>
-                    <td colSpan={7} className="text-center py-16 text-slate-400">
+                    <td colSpan={7} className="text-center py-16 text-slate-600">
                       Đang đồng bộ danh sách thành viên...
                     </td>
                   </tr>
                 ) : danhSachLoc.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="text-center py-16 text-slate-400">
+                    <td colSpan={7} className="text-center py-16 text-slate-600">
                       Chưa có thành viên nào trong Ban {tenBan}
                     </td>
                   </tr>
                 ) : (
                   danhSachLoc.map((m, idx) => (
                     <tr key={m.id} className="hover:bg-slate-50/80 transition">
-                      <td className="px-5 py-3.5 text-center font-mono text-slate-400">{idx + 1}</td>
-                      <td className="px-5 py-3.5 font-bold text-slate-900 uppercase">{m.fullName}</td>
-                      <td className="px-5 py-3.5 font-mono font-bold text-sky-700">{m.studentId}</td>
+                      <td className="px-5 py-3.5 text-center tabular-nums text-slate-600">{idx + 1}</td>
+                      <td className="px-5 py-3.5 font-semibold text-slate-900">{m.fullName}</td>
+                      <td className="px-5 py-3.5 tabular-nums text-slate-600">{m.studentId}</td>
                       <td className="px-5 py-3.5">
-                        <span className="bg-slate-100 px-2.5 py-0.5 rounded text-[11px] font-medium border border-slate-200 text-slate-700">
+                        <span className="bg-slate-100 px-2.5 py-0.5 rounded text-xs font-medium border border-slate-200 text-slate-700">
                           {m.specialty}
                         </span>
                       </td>
-                      <td className="px-5 py-3.5 text-center font-mono font-bold text-slate-600">
+                      <td className="px-5 py-3.5 text-center tabular-nums font-semibold text-slate-600">
                         {m.group}
                       </td>
-                      <td className="px-5 py-3.5 text-center font-mono font-bold text-emerald-700">
+                      <td className="px-5 py-3.5 text-center tabular-nums font-semibold text-slate-900">
                         {m.soBuoiDiemDanh} buổi
                       </td>
                       <td className="px-5 py-3.5 text-right">
                         <button
                           type="button"
                           onClick={() => handleMoModal(m)}
-                          className="px-3.5 py-1.5 rounded-xl bg-[#0284c7] hover:bg-[#0369a1] text-white font-bold text-xs transition cursor-pointer shadow-xs"
+                          className="px-3.5 py-1.5 rounded-xl bg-[#0284c7] hover:bg-[#0369a1] text-white font-semibold text-xs transition cursor-pointer shadow-xs"
                         >
                           {currentUser.role === "Quản trị viên" ? "Điểm danh / gửi duyệt" : "Gửi duyệt"}
                         </button>

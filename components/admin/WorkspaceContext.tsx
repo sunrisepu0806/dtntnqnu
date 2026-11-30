@@ -7,7 +7,7 @@ const sections = [
   ["/admin/diem-danh/hoat-dong", "Quản lý hoạt động"], ["/admin/xuat-danh-sach", "Xuất danh sách"],
   ["/admin/diem-danh", "Điểm danh"], ["/admin/thanh-vien", "Thành viên"],
   ["/admin/duyet-diem-danh", "Duyệt & đề nghị"], ["/admin/quan-ly", "Quản lý đội"],
-  ["/admin/diem-danh/qr-hoat-dong", "QR hoạt động"], ["/admin/phan-quyen", "Tài khoản & phân quyền"], ["/admin/don-vi", "Công cụ đơn vị"],
+  ["/admin/diem-danh/qr-hoat-dong", "QR hoạt động"], ["/admin/phan-quyen", "Tài khoản & phân quyền"],
 ];
 export default function WorkspaceContext() {
   const pathname = usePathname();

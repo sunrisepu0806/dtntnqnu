@@ -83,12 +83,12 @@ export default function LoginPage() {
 
   return <main className="v2-login">
     <section className="v2-login-story">
-      <div className="v2-login-brand"><NextImage src="/icon.png" alt="Logo TNTN QNU" width={56} height={56} priority/><div><strong>TNTN QNU</strong><span>TRƯỜNG ĐẠI HỌC QUY NHƠN</span></div></div>
-      <div className="v2-login-message"><span className="v2-kicker">KẾT NỐI · HÀNH ĐỘNG · LAN TỎA</span><h1>Mỗi đóng góp.<br/>Một dấu ấn.</h1><p>Không gian chung để kết nối thành viên, tổ chức hoạt động và ghi nhận hành trình tình nguyện.</p><div className="v2-login-features"><span>01 <strong>Kết nối đội ngũ</strong></span><span>02 <strong>Điểm danh thuận tiện</strong></span><span>03 <strong>Cùng nhau phát triển</strong></span></div></div>
+      <div className="v2-login-brand"><NextImage src="/icon.png" alt="Logo TNTN QNU" width={56} height={56} priority/><div><strong>TNTN QNU</strong><span>Trường Đại học Quy Nhơn</span></div></div>
+      <div className="v2-login-message"><span className="v2-kicker">KẾT NỐI · HÀNH ĐỘNG · LAN TỎA</span><h1>Mỗi đóng góp.<br/>Một dấu ấn.</h1><p>Không gian chung để kết nối thành viên, tổ chức hoạt động và ghi nhận hành trình tình nguyện.</p></div>
       <footer>Đội Thanh niên tình nguyện <span>QNU © {new Date().getFullYear()}</span></footer>
     </section>
     <section className="v2-login-form-area"><div className="v2-login-form">
-      <span className="v2-kicker">CHÀO MỪNG TRỞ LẠI</span><h2>Đăng nhập<br/>không gian của bạn.</h2><p>Sử dụng mã số sinh viên và tài khoản đã được cấp.</p>
+      <h2>Đăng nhập</h2><p>Sử dụng mã số sinh viên và tài khoản đã được cấp.</p>
       {errorMsg && <div role="alert" className="v2-login-error">{errorMsg}</div>}
       <form onSubmit={handleLogin}>
         <label htmlFor="v2-login-mssv">Mã số sinh viên<input id="v2-login-mssv" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} required value={mssv} onChange={e=>setMssv(e.target.value)} placeholder="Nhập MSSV của bạn" disabled={loading}/></label>

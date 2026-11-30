@@ -41,10 +41,6 @@ interface AttendanceRecord {
   points: number;
 }
 
-function TeamAvatar({ tone }: { tone: number }) {
-  return <i className={styles.teamAvatar} data-tone={tone} aria-hidden="true" />;
-}
-
 export default function AdminDashboardTongQuan() {
   const [members, setMembers] = useState<Member[]>([]);
   const [attendances, setAttendances] = useState<AttendanceRecord[]>([]);
@@ -191,10 +187,10 @@ export default function AdminDashboardTongQuan() {
   const attendanceHref = isGroup ? "/admin/diem-danh" : "/admin/diem-danh/truong-ban";
   const attendanceLabel = isGroup ? "Chọn ca điểm danh" : "Mở điểm danh mảng";
   const folders = [
-    { href: attendanceHref, label: "Theo tổ", title: attendanceLabel, meta: calendarReady ? totalEvents + " hoạt động" : "Điểm danh", tones: [1, 2, 3, 4, 5] },
-    { href: attendanceReviewPath, label: "Phụ trách", title: "Duyệt đề nghị", meta: "Điểm danh", tones: [3, 1, 2] },
-    { href: "/admin/thanh-vien", label: "Toàn đội", title: "Hồ sơ thành viên", meta: loading ? "Nhân sự" : tongSoThanhVien + " thành viên", tones: [5, 4, 2, 1] },
-  ];
+    { href: attendanceHref, label: "Theo tổ", title: attendanceLabel, meta: calendarReady ? totalEvents + " hoạt động" : "Điểm danh", icon: "calendar" },
+    { href: attendanceReviewPath, label: "Phụ trách", title: "Duyệt đề nghị", meta: "Điểm danh", icon: "approval" },
+    { href: "/admin/thanh-vien", label: "Toàn đội", title: "Hồ sơ thành viên", meta: loading ? "Nhân sự" : tongSoThanhVien + " thành viên", icon: "member" },
+  ] as const;
 
   return (
     <AdminWorkspace search={search} onSearch={value => { setSearch(value); setPage(0); }}
@@ -217,7 +213,7 @@ export default function AdminDashboardTongQuan() {
           {folders.map(folder => (
             <Link href={folder.href} key={folder.href} className={styles.folder}>
               <span className={styles.cardLabel}>{folder.label}</span>
-              <span className={styles.avatars} aria-hidden="true">{folder.tones.map(tone => <TeamAvatar key={tone} tone={tone} />)}</span>
+              <span className={styles.cardIcon} aria-hidden="true"><WorkspaceIcon name={folder.icon} /></span>
               <span className={styles.cardFoot}><small>{folder.meta}</small><strong>{folder.title}</strong></span>
             </Link>
           ))}
@@ -253,19 +249,18 @@ export default function AdminDashboardTongQuan() {
           <tbody>
             {ledgerReady && rows.map(member => {
               const profileHref = "/admin/thanh-vien?member=" + encodeURIComponent(member.id);
-              const tone = Number(member.group) || 1;
               return (
                 <tr key={member.id}>
                   <td className={styles.rankCell}>{member.rank === null
                     ? <span className={styles.rankNone} title="Chưa có buổi điểm danh">–</span>
-                    : <span className={styles.rankNumber} data-tone={tone} title={"Hạng " + member.rank}>{member.rank}</span>}</td>
+                    : <span className={styles.rankNumber} title={"Hạng " + member.rank}>{member.rank}</span>}</td>
                   <td className={styles.nameCell}>
                     <Link href={profileHref} prefetch={false}>{member.fullName}</Link>
                     <small>{[member.studentId, member.group && "Tổ " + member.group].filter(Boolean).join(" · ")}</small>
                   </td>
-                  <td className={styles.unitCol}><span className={styles.unit}><TeamAvatar tone={tone} /><span>{member.group ? "Tổ " + member.group : "Chưa xếp tổ"}<small>{member.department}</small></span></span></td>
+                  <td className={styles.unitCol}><span className={styles.unit}><span>{member.group ? "Tổ " + member.group : "Chưa xếp tổ"}<small>{member.department}</small></span></span></td>
                   <td className={styles.idCol}>{member.studentId}</td>
-                  <td>{member.diemThiDua}</td>
+                  <td className={styles.score}>{member.diemThiDua}</td>
                   <td><div className={styles.rowActions}>
                     <Link href={profileHref} prefetch={false} aria-label={"Mở hồ sơ " + member.fullName} title="Mở hồ sơ"><WorkspaceIcon name="link" /></Link>
                     <button type="button" aria-label={"Tùy chọn cho " + member.fullName} title="Tùy chọn thành viên" onClick={() => {

@@ -34,7 +34,7 @@ test('role matrix denies every unrelated route and malformed group', () => {
     [{role:'Trưởng ban Truyền thông'}, '/admin/diem-danh/truong-ban/truyen-thong'],
     [{role:'Quét mã'}, '/admin/diem-danh/quet-ma'],
   ];
-  const routes = ['/admin', '/admin/phan-quyen', '/admin/thanh-vien', '/admin/don-vi', '/admin/diem-danh/to-truong', '/admin/diem-danh/to-truong/20', ...cases.map(x=>x[1])];
+  const routes = ['/admin', '/admin/phan-quyen', '/admin/thanh-vien', '/admin/xuat-danh-sach', '/admin/diem-danh/to-truong', '/admin/diem-danh/to-truong/20', ...cases.map(x=>x[1])];
   for (const [user, home] of cases) {
     assert.equal(permissions.canAccess(user,home),true);
     for (const route of routes) assert.equal(permissions.canAccess(user,route), user.role==='Quản trị viên'||route===home||(user.role.startsWith('Trưởng ban')&&['/admin/diem-danh/truong-ban/su-kien','/admin/diem-danh/truong-ban/truyen-thong'].includes(route)), `${user.role}: ${route}`);

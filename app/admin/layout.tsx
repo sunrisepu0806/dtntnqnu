@@ -16,7 +16,6 @@ const sections: Record<string, string> = {
   "phan-quyen": "Phân quyền",
   "nghiep-vu-thu": "QR hoạt động",
   "duyet-diem-danh": "Đề nghị",
-  "don-vi": "Đơn vị",
 };
 
 function SectionWorkspace({ children }: { children: React.ReactNode }) {

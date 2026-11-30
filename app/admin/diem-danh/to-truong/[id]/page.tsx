@@ -261,7 +261,7 @@ export default function TrangChiTietTo({
 
   if (!/^[1-5]$/.test(toId)) {
     return (
-      <div className="p-8 text-center text-xs font-bold text-slate-500">
+      <div className="p-8 text-center text-xs font-semibold text-slate-500">
         Tổ không hợp lệ. Hệ thống chỉ hỗ trợ từ Tổ 1 đến Tổ 5.
       </div>
     );
@@ -269,7 +269,7 @@ export default function TrangChiTietTo({
 
   if (checkedTo !== toId) {
     return (
-      <div className="p-8 text-center text-xs font-bold text-slate-500">
+      <div className="p-8 text-center text-xs font-semibold text-slate-500">
         Đang kiểm tra quyền truy cập...
       </div>
     );
@@ -279,12 +279,12 @@ export default function TrangChiTietTo({
     return (
       <div className="min-h-[60vh] flex items-center justify-center p-6 select-none font-sans">
         <div className="bg-white border border-slate-200 rounded-3xl p-8 text-center max-w-sm w-full space-y-4 shadow-xl">
-          <div className="w-12 h-12 bg-rose-50 text-rose-600 rounded-2xl flex items-center justify-center mx-auto text-lg font-bold border border-rose-100">
+          <div className="w-12 h-12 bg-rose-50 text-rose-600 rounded-2xl flex items-center justify-center mx-auto text-lg font-semibold border border-rose-100">
             !
           </div>
           <div>
-            <h1 className="text-base font-bold text-slate-900 uppercase">
-              Không Có Quyền Truy Cập
+            <h1 className="text-base font-semibold text-slate-900">
+              Không có quyền truy cập
             </h1>
             <p className="text-xs text-slate-500 mt-1">
               Bạn cần đăng nhập bằng tài khoản <strong>Quản trị viên</strong> hoặc{" "}
@@ -292,10 +292,10 @@ export default function TrangChiTietTo({
             </p>
           </div>
           <Link
-            href="/admin/don-vi"
-            className="block w-full py-2.5 rounded-xl bg-slate-900 text-white font-bold text-xs uppercase hover:bg-slate-800 transition"
+            href="/admin/diem-danh/to-truong"
+            className="block w-full py-2.5 rounded-xl bg-slate-900 text-white font-semibold text-xs hover:bg-slate-800 transition"
           >
-            Quay Về Danh Sách Tổ
+            Quay về danh sách tổ
           </Link>
         </div>
       </div>
@@ -325,7 +325,7 @@ export default function TrangChiTietTo({
       <div hidden={workspace !== "members"} className="space-y-4">
         {loadError && <p role="alert" className="text-red-700">{loadError}</p>}
       <div className="flex flex-wrap items-end justify-between gap-3 pt-2">
-        <div><h2 className="text-xl font-bold text-slate-900">Thành viên tổ</h2><p className="mt-1 text-sm text-slate-600">Tra cứu thông tin và xác nhận các tiêu chí cho từng thành viên.</p></div>
+        <div><h2 className="text-xl font-semibold text-slate-900">Thành viên tổ</h2><p className="mt-1 text-sm text-slate-600">Tra cứu thông tin và xác nhận các tiêu chí cho từng thành viên.</p></div>
         <span className="rounded-full bg-slate-100 px-3 py-1.5 text-sm font-semibold">{members.length} thành viên</span>
       </div>
       {/* THANH TÌM KIẾM & SĨ SỐ */}
@@ -343,7 +343,7 @@ export default function TrangChiTietTo({
             <button
               type="button"
               onClick={() => setTuKhoa("")}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 hover:text-slate-600"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-600 hover:text-slate-600"
             >
               Xóa
             </button>
@@ -351,7 +351,7 @@ export default function TrangChiTietTo({
         </div>
 
         <div className="shrink-0">
-          <span className="inline-block text-xs font-bold text-[#0284c7] bg-sky-50 border border-sky-200 px-3.5 py-1.5 rounded-xl">
+          <span className="inline-block text-xs font-semibold text-[#0284c7] bg-sky-50 border border-sky-200 px-3.5 py-1.5 rounded-xl">
             Sĩ số: {danhSachLoc.length} / {members.length} thành viên
           </span>
         </div>
@@ -361,7 +361,7 @@ export default function TrangChiTietTo({
         {loading ? <p>Đang tải danh sách…</p> : !danhSachLoc.length ? <p>Không có thành viên phù hợp.</p> : danhSachLoc.map(m => {
           const sid=m.studentId.toLowerCase();
           return <article key={m.id} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-            <div className="flex items-start justify-between gap-3"><div className="min-w-0"><h2 className="break-words font-bold">{m.fullName}</h2><p className="mt-1 font-mono text-sm text-sky-700">{m.studentId}</p></div><span className="shrink-0 rounded-lg bg-emerald-50 px-2 py-1 text-sm font-semibold text-emerald-700">{countAttMap[sid] ?? 0} buổi</span></div>
+            <div className="flex items-start justify-between gap-3"><div className="min-w-0"><h2 className="break-words font-semibold">{m.fullName}</h2><p className="mt-1 tabular-nums text-sm text-sky-700">{m.studentId}</p></div><span className="shrink-0 rounded-lg bg-emerald-50 px-2 py-1 text-sm font-semibold text-emerald-700">{countAttMap[sid] ?? 0} buổi</span></div>
             <p className="break-words text-sm text-slate-600">{m.majorAndClass} · {m.department}</p>
             {checklistDefs.map(def=><label key={def.id} className="flex min-h-11 items-center gap-3 rounded-lg bg-slate-50 px-3 py-2 text-sm"><input type="checkbox" className="h-5 w-5 shrink-0" checked={Boolean(checkedData[sid]?.[def.id])} onChange={()=>handleToggleCheck(m.studentId,def.id,Boolean(checkedData[sid]?.[def.id]))}/>{def.name}</label>)}
             <details className="border-t border-slate-100 pt-3"><summary className="min-h-11 cursor-pointer text-sm font-semibold text-slate-600">Quản lý thành viên</summary><div className="flex flex-wrap gap-2 pt-2"><RequestMemberRemoval id={m.id} name={m.fullName}/><RequestMemberTransfer id={m.id} name={m.fullName}/></div></details>
@@ -373,12 +373,12 @@ export default function TrangChiTietTo({
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm border-collapse whitespace-nowrap">
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+              <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500">
                 <th className="px-5 py-3.5 text-center w-12">#</th>
-                <th className="px-5 py-3.5">Họ và Tên</th>
+                <th className="px-5 py-3.5">Họ và tên</th>
                 <th className="px-5 py-3.5">MSSV</th>
                 <th className="px-5 py-3.5">Ngành / Lớp</th>
-                <th className="px-5 py-3.5">Ban Trực Thuộc</th>
+                <th className="px-5 py-3.5">Ban</th>
                 <th className="px-5 py-3.5 text-center">Số Buổi</th>
                 <th className="px-5 py-3.5">Thành viên</th>
                 {checklistDefs.map((def) => (
@@ -391,13 +391,13 @@ export default function TrangChiTietTo({
             <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
               {loading ? (
                 <tr>
-                  <td colSpan={7 + checklistDefs.length} className="text-center py-12 text-slate-400">
+                  <td colSpan={7 + checklistDefs.length} className="text-center py-12 text-slate-600">
                     Đang đồng bộ danh sách thành viên Tổ {toId}...
                   </td>
                 </tr>
               ) : danhSachLoc.length === 0 ? (
                 <tr>
-                  <td colSpan={7 + checklistDefs.length} className="text-center py-12 text-slate-400">
+                  <td colSpan={7 + checklistDefs.length} className="text-center py-12 text-slate-600">
                     Tổ {toId} chưa có thành viên nào phù hợp
                   </td>
                 </tr>
@@ -409,16 +409,16 @@ export default function TrangChiTietTo({
 
                   return (
                     <tr key={m.id} className="hover:bg-slate-50/70 transition">
-                      <td className="px-5 py-3.5 text-center font-mono text-slate-400">{idx + 1}</td>
+                      <td className="px-5 py-3.5 text-center tabular-nums text-slate-600">{idx + 1}</td>
                       <td className="px-5 py-3.5 font-semibold text-slate-900">{m.fullName}</td>
-                      <td className="px-5 py-3.5 font-mono font-bold text-[#0284c7]">{m.studentId}</td>
+                      <td className="px-5 py-3.5 tabular-nums text-slate-600">{m.studentId}</td>
                       <td className="px-5 py-3.5 text-slate-600">{m.majorAndClass}</td>
                       <td className="px-5 py-3.5">
-                        <span className="px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold border border-slate-200 text-[11px]">
+                        <span className="px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold border border-slate-200 text-xs">
                           {m.department}
                         </span>
                       </td>
-                      <td className="px-5 py-3.5 text-center font-mono font-bold text-emerald-600">
+                      <td className="px-5 py-3.5 text-center tabular-nums font-semibold text-slate-900">
                         {totalSessions} buổi
                       </td>
 
