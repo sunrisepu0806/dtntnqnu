@@ -475,3 +475,18 @@ test('web thật chỉ thu tay: chặn giả lập, xóa sổ và SePay', async 
   }
   await fees.changeFees(session, { viec: 'cach-thu', ky: 1, cach: 'thu-cong', huongDan: 'Nộp cho tổ trưởng' });
 });
+
+test('xóa kỳ nháp: chỉ kỳ mới nhất, chưa mở thu; xóa xong về kỳ trước', async () => {
+  trial = false;
+  await person();
+  await fees.changeFees(session, { viec: 'tao-ky', ten: 'Kỳ nhầm' });
+  const r = await fees.changeFees(session, { viec: 'xoa-ky', ky: 1 });
+  assert.equal(r.duLieu.ky, null);
+  assert.equal(r.duLieu.cacKy.length, 0);
+  // Tạo lại được với cùng tên
+  await fees.changeFees(session, { viec: 'tao-ky', ten: 'Kỳ nhầm' });
+  await fees.changeFees(session, { viec: 'dat-gia', ky: 1, gia: GIA });
+  await fees.changeFees(session, { viec: 'cach-thu', ky: 1, cach: 'thu-cong', huongDan: 'Nộp cho tổ trưởng' });
+  await fees.changeFees(session, { viec: 'mo-thu', ky: 1 });
+  await assert.rejects(fees.changeFees(session, { viec: 'xoa-ky', ky: 1 }), status(409));
+});

@@ -336,6 +336,20 @@ export function taoKyMoi(kho: Kho, ten: unknown, maKy?: string): string | null {
   return null;
 }
 
+/** Hoàn tác tạo kỳ: xóa kỳ mới nhất khi còn là bản nháp và chưa có tiền. Đăng ký áo, dây của kỳ cũng mất. */
+export function xoaKyNhap(kho: Kho, soKy: unknown): string | null {
+  const ky = timKy(kho, soKy);
+  if (!ky) return khongCoKy;
+  if (ky !== kyMoiNhat(kho)) return 'Chỉ xóa được kỳ mới nhất.';
+  if (ky.trangThai !== 'nhap') return 'Kỳ đã mở thu. Bấm Sửa lại giá để về bản nháp trước.';
+  if (coTien(kho, ky.so)) return 'Kỳ đã có tiền nên không xóa được.';
+  kho.ky.pop();
+  // Trả lại những bạn được dời sang kỳ này lúc tạo (nghỉ ngay kỳ vừa vào)
+  const truoc = kyMoiNhat(kho);
+  if (truoc) for (const tv of kho.thanhVien) if (tv.kyVao === ky.so && truoc.nghi.has(tv.so)) tv.kyVao = truoc.so;
+  return null;
+}
+
 /** Đổi cách thu và lời hướng dẫn nộp tiền của kỳ. Làm được cả khi đang thu. */
 export function datCachThu(kho: Kho, soKy: unknown, cach: unknown, huongDan: unknown): string | null {
   const ky = timKy(kho, soKy);

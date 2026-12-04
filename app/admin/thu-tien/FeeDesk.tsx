@@ -238,6 +238,9 @@ export default function FeeDesk() {
           </select>
           <span className={styles.badge} data-k={term.trangThai}>{TERM_STATE[term.trangThai]}</span>
         </div>
+        {draft && term.laMoiNhat && !term.coTien && <button type="button" className={styles.link} disabled={busy} onClick={() => {
+          if (window.confirm(`Xóa bản nháp ${term.ten}? Đăng ký áo, dây của kỳ này cũng mất. Hồ sơ thành viên không bị ảnh hưởng.`)) void send({ viec: "xoa-ky", ky: term.so });
+        }}>Xóa kỳ này</button>}
       </div>}
 
       <ol className={styles.steps} aria-label="Các bước thu tiền">

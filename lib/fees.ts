@@ -10,7 +10,7 @@ import { memberTrial } from "@/lib/member-trial";
 import { groupNumber } from "@/lib/permissions";
 import {
   coAo, coTien, daChot, dangKiemTra, daDong, daTich, tichKhoan, nhanTienTich, datChotSize, datGia, datCachThu, datMoDangKy, datMuaThem, ghiThuCong, huyThuCong, datSize, nhanDangKy, docThongBao, doiLoai, doiNghi, dongThu, kyMoiNhat, loaiTrongKy, moThu, nhanThongBao,
-  phieuCuaKy, taoKyMoi, themMoi, thieuGia, timKy, tongHop, veBanNhap, KHOAN, SIZE, TEN_HINH_THUC, TEN_KHOAN, TEN_KIEU,
+  phieuCuaKy, taoKyMoi, xoaKyNhap, themMoi, thieuGia, timKy, tongHop, veBanNhap, KHOAN, SIZE, TEN_HINH_THUC, TEN_KHOAN, TEN_KIEU,
   type DangKyAo, type GiaoDich, type Khoan, type KieuAo, type Kho, type Ky, type MuaThem,
 } from "@/lib/fee-logic";
 
@@ -325,6 +325,11 @@ export async function changeFees(session: AdminSession, body: Record<string, unk
         conflicts.splice(0, conflicts.length, ...applyJoinTerms(book, profiles));
         break;
       }
+      case "xoa-ky": {
+        const ten = ky?.ten;
+        message = done(xoaKyNhap(kho, body.ky), () => `xóa bản nháp ${ten}`);
+        break;
+      }
       case "dat-gia": {
         const before = ky && { ...ky.gia };
         message = done(datGia(kho, body.ky, body.gia), () => `${ky!.ten}: đổi giá ${KHOAN.map((k) => `${TEN_KHOAN[k].toLowerCase()} ${money(before![k])} → ${money(ky!.gia[k])}`).join(", ")}`);
@@ -376,7 +381,7 @@ export async function changeFees(session: AdminSession, body: Record<string, unk
       const tv = kho.thanhVien.find((x) => x.so === c.so), latest = kyMoiNhat(kho);
       return tv && latest && loaiTrongKy(tv, latest) !== c.muon && profiles.find((p) => p.id === tv.id)?.joinTerm !== (c.muon === "moi" ? latest.maKy : previousTerm(latest.maKy ?? ""));
     });
-    return { thongBao: message + ".", duLieu: view(kho, profiles, remaining, body.viec === "tao-ky" ? undefined : body.ky) };
+    return { thongBao: message + ".", duLieu: view(kho, profiles, remaining, body.viec === "tao-ky" || body.viec === "xoa-ky" ? undefined : body.ky) };
   });
 }
 
