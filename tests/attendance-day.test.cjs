@@ -47,11 +47,12 @@ test("public ranking retrieves late legacy attendance in the activity month and 
     };
   }
   // Each load is a fresh server instance with an empty in-memory cache.
-  const startServer = () => load("app/api/public/member-report/route.ts", {
+  const startServer = () => load("lib/member-report.ts", {
     "@/lib/firebase-admin": {adminDb:()=>({collection,getAll:async (...refs)=>refs.slice(0,-1)})},
     "@/lib/attendance-day":{attendanceDay},
     "@/lib/monthly-report":load("lib/monthly-report.ts"),
-  }).GET;
+    "@/lib/member-report-cache":{memberCache:new Map()},
+  }).reportResponse;
   async function ranking(month, GET = server) {
     const response = await GET(new Request("http://localhost/?month="+month));
     assert.equal(response.status,200);

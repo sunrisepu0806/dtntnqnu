@@ -1,5 +1,5 @@
 import { AttendanceError } from "@/lib/attendance-service";
-import { GET as memberReport } from "@/app/api/public/member-report/route";
+import { reportResponse as memberReport } from "@/lib/member-report";
 import { confirmEmail, loginMember, logoutMember, MemberError, readMember, requestEmailChange, requestPasswordLink, setMemberPassword, startPasswordChange } from "@/lib/member-accounts";
 import { memberChooseExtra, memberFees, memberSetSize } from "@/lib/fees";
 import { memberServiceAllowed, memberTrial } from "@/lib/member-trial";
@@ -33,7 +33,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
       case "me": {
         const member = await readMember(token);
         if (!member) throw new MemberError("Phiên đăng nhập đã hết hạn.", 401);
-        // Dùng chung cách tính với báo cáo hiện có. Khi khóa API tra cứu công khai, chuyển phần tính sang lib.
+        // Dùng chung cách tính với báo cáo hiện có. Tra cứu công khai theo MSSV đã khóa; chỉ còn gọi từ đây.
         const report = await memberReport(new Request("http://internal/?mssv=" + encodeURIComponent(member.user.mssv)));
         const data = report.ok ? await report.json() : null;
         const own = data?.member?.studentId === member.user.mssv ? data : null;
