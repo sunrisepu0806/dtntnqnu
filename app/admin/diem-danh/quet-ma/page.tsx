@@ -15,7 +15,7 @@ type Member = { id: string; name: string; mssv: string };
 type Recent = { id: string; name: string; mssv: string; time: number };
 const labels = { pending: "Chờ admin duyệt", queued: "Đang chờ", saving: "Đang lưu", saved: "Đã lưu", duplicate: "Đã điểm danh trước đó", failed: "Chưa xác nhận", rejected: "Không hợp lệ" };
 
-const coMaQr = process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_TEST_MODE === "true";
+const coMaQr = (process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_TEST_MODE === "true") || process.env.NEXT_PUBLIC_MEMBER_AREA === "on";
 
 export default function TrangQuetDiemDanh() {
   const user = useAdminUser();

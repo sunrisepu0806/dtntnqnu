@@ -4,17 +4,16 @@ import { attendanceReviewPath, homeFor, type SessionUser } from "@/lib/permissio
 export type MenuItem = { ten: string; duongDan: string; exact?: boolean; nhom?: string };
 
 const thuNghiem = process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_TEST_MODE === "true";
+const khuThanhVien = thuNghiem || process.env.NEXT_PUBLIC_MEMBER_AREA === "on";
 const adminMenuItems: MenuItem[] = [
   { ten: "Tổng quan", duongDan: "/admin", exact: true },
   { nhom: "Điểm danh", ten: "Điểm danh", duongDan: "/admin/diem-danh" },
   { nhom: "Điểm danh", ten: "Duyệt đề nghị", duongDan: attendanceReviewPath },
   { nhom: "Thành viên", ten: "Danh sách thành viên", duongDan: "/admin/thanh-vien" },
   { nhom: "Thành viên", ten: "Nhập, xuất Excel", duongDan: "/admin/thanh-vien/cong-cu" },
-  ...(thuNghiem ? [
-    { nhom: "Thành viên", ten: "Tài khoản thành viên", duongDan: "/admin/tai-khoan-thanh-vien" },
-    { nhom: "Thành viên", ten: "Thu tiền", duongDan: "/admin/thu-tien", exact: true },
-    { nhom: "Thành viên", ten: "Thông báo", duongDan: "/admin/thong-bao" },
-  ] : []),
+  ...(khuThanhVien ? [{ nhom: "Thành viên", ten: "Tài khoản thành viên", duongDan: "/admin/tai-khoan-thanh-vien" }] : []),
+  ...(thuNghiem ? [{ nhom: "Thành viên", ten: "Thu tiền", duongDan: "/admin/thu-tien", exact: true }] : []),
+  ...(khuThanhVien ? [{ nhom: "Thành viên", ten: "Thông báo", duongDan: "/admin/thong-bao" }] : []),
   { nhom: "Quản lý", ten: "Quản lý đội", duongDan: "/admin/quan-ly", exact: true },
   { nhom: "Quản lý", ten: "Phân quyền", duongDan: "/admin/phan-quyen" },
   { nhom: "Quản lý", ten: "Quản trị web phụ", duongDan: "/admin/web-phu" },
@@ -37,7 +36,7 @@ export function workspaceMenuFor(user: SessionUser | null): MenuItem[] {
     { ten: "Đề nghị đã gửi", duongDan: "/admin/duyet-diem-danh", exact: true },
     { ten: "Quản lý đội", duongDan: "/admin/quan-ly", exact: true },
     ...(user.role === "Trưởng ban Truyền thông" ? [{ ten: "Quản trị web phụ", duongDan: "/admin/web-phu" }] : []),
-    ...(user.role === "Tổ trưởng" && thuNghiem ? [{ ten: "Thông báo tổ", duongDan: "/admin/thong-bao" }] : []),
+    ...(user.role === "Tổ trưởng" && khuThanhVien ? [{ ten: "Thông báo tổ", duongDan: "/admin/thong-bao" }] : []),
   ];
 }
 

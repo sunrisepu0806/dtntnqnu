@@ -1,5 +1,5 @@
 import { AttendanceError } from "@/lib/attendance-service";
-import { memberTrial } from "@/lib/member-trial";
+import { memberArea } from "@/lib/member-trial";
 import { readSession } from "@/lib/server-session";
 import { kiemTraQuyenThongBao, suaThongBao, xemThongBao } from "@/lib/thong-bao";
 
@@ -7,7 +7,7 @@ const json = (data: unknown, status = 200) => Response.json(data, { status, head
 
 // Thông báo chỉ dùng cùng khu thành viên, nên đang chạy bản thử giống khu đó
 async function handle(work: () => Promise<Response>) {
-  if (!memberTrial()) return json({ error: "Không tìm thấy." }, 404);
+  if (!memberArea()) return json({ error: "Không tìm thấy." }, 404);
   try { return await work(); } catch (error) {
     if (error instanceof AttendanceError) return json({ error: error.message }, error.status);
     console.error("Notice API failed:", error instanceof Error ? error.name : "unknown");

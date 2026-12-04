@@ -1,8 +1,8 @@
 import { AttendanceError } from "@/lib/attendance-service";
 import { GET as memberReport } from "@/app/api/public/member-report/route";
-import { loginMember, logoutMember, MemberError, readMember, requestPasswordLink, setMemberPassword, startPasswordChange } from "@/lib/member-accounts";
+import { confirmEmail, loginMember, logoutMember, MemberError, readMember, requestEmailChange, requestPasswordLink, setMemberPassword, startPasswordChange } from "@/lib/member-accounts";
 import { memberChooseExtra, memberFees, memberSetSize } from "@/lib/fees";
-import { memberServiceAllowed } from "@/lib/member-trial";
+import { memberServiceAllowed, memberTrial } from "@/lib/member-trial";
 import { thongBaoChoThanhVien } from "@/lib/thong-bao";
 import { tuDiemDanh } from "@/lib/tu-diem-danh";
 import { forgetMemberReport } from "@/lib/member-report-cache";
@@ -37,19 +37,22 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
         const report = await memberReport(new Request("http://internal/?mssv=" + encodeURIComponent(member.user.mssv)));
         const data = report.ok ? await report.json() : null;
         const own = data?.member?.studentId === member.user.mssv ? data : null;
-        return json({ user: member.user, report: own && {
+        return json({ user: { ...member.user, email: member.email, pendingEmail: member.pendingEmail }, report: own && {
           totalPoints: own.member.totalPoints, totalSessions: own.member.totalSessions, records: [...own.records].reverse(), // mới nhất trước
         } });
       }
       case "fee":
       case "fee-size":
       case "fee-choice": {
+        if (!memberTrial()) return json({ error: "Không tìm thấy." }, 404); // thu tiền chưa mở trên web thật
         // Chỉ dùng tài khoản của phiên; không nhận mã thành viên từ yêu cầu
         const member = await readMember(token);
         if (!member) throw new MemberError("Phiên đăng nhập đã hết hạn.", 401);
         return json({ phieu: action === "fee" ? await memberFees(member.accountId)
           : action === "fee-size" ? await memberSetSize(member.accountId, body) : await memberChooseExtra(member.accountId, body) });
       }
+      case "email": return json(await requestEmailChange(token, body.email, body.password));
+      case "confirm-email": return json(await confirmEmail(body.token));
       case "notices": {
         // Tổ lấy từ hồ sơ của phiên, không nhận từ yêu cầu
         const member = await readMember(token);

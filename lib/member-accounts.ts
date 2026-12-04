@@ -5,11 +5,13 @@ import { verifyAdmin, type requireAdmin } from "@/lib/admin-guard";
 import { adminDb } from "@/lib/firebase-admin";
 import { hashPassword, verifyPassword } from "@/lib/passwords";
 import { groupNumber } from "@/lib/permissions";
+import { mailMode, sendMemberMail } from "@/lib/member-mail";
 
 /*
  * member_accounts/{mã hồ sơ users}: mỗi hồ sơ có tối đa một tài khoản; hồ sơ users vẫn là nơi giữ tên, tổ.
  * member_login_keys/{sha256 của MSSV hoặc email}: bảo đảm MSSV và email không trùng.
- * member_sessions, member_password_links: khóa là sha256 của mã ngẫu nhiên, không lưu mã gốc.
+ * member_sessions, member_password_links, member_email_links: khóa là sha256 của mã ngẫu nhiên, không lưu mã gốc.
+ * Thành viên tự thêm email: gửi link xác nhận về email mới, bấm link rồi email mới được dùng để lấy lại mật khẩu.
  * Chưa có passwordHash: mật khẩu tạm là MSSV, chỉ dùng để đặt mật khẩu mới chứ không mở phiên.
  * Tài khoản thành viên không có quyền quản lý nào; quyền chỉ nằm trong admin_accounts.
  * Mọi thay đổi về email, khóa tài khoản hay mật khẩu đều đổi authVersion, nên phiên cũ hết hiệu lực.
@@ -20,6 +22,7 @@ const LINK_MS = 30 * 60 * 1000;
 const CHANGE_MS = 10 * 60 * 1000;
 const CREATE_CHUNK = 25;
 const LINK_EVERY_MS = 60 * 1000;
+const EMAIL_EVERY_MS = 60 * 1000;
 const WINDOW_MS = 15 * 60 * 1000;
 const LOCK_MS = 30 * 1000;
 const BUSY_MS = 5 * 1000;
@@ -53,6 +56,7 @@ const refs = () => {
     limit: (value: string) => db.collection("member_login_limits").doc(loginKey(value)),
     session: (token: string) => db.collection("member_sessions").doc(sha256(token)),
     link: (id: string) => db.collection("member_password_links").doc(id),
+    emailLink: (id: string) => db.collection("member_email_links").doc(id),
     outbox: (id: string) => db.collection("member_test_outbox").doc(id),
     log: () => db.collection("operation_logs").doc(),
   };
@@ -153,7 +157,8 @@ export async function readMember(token: unknown) {
   const [account, member] = await Promise.all([r.account(session.accountId).get(), r.member(session.accountId).get()]);
   const data = account.data(), profile = member.data();
   if (!data || data.disabled === true || data.authVersion !== session.authVersion || !profile || profile.archived) return null;
-  return { accountId: session.accountId as string, user: publicUser(session.accountId, profile) };
+  const pending = data.emailLink && data.emailLink.expiresAt > Date.now() ? String(data.emailLink.email) : "";
+  return { accountId: session.accountId as string, user: publicUser(session.accountId, profile), email: String(data.email || ""), pendingEmail: pending };
 }
 
 export async function logoutMember(token: unknown, everywhere: boolean) {
@@ -171,14 +176,14 @@ export async function logoutMember(token: unknown, everywhere: boolean) {
 }
 
 /**
- * Mã mới thay mã cũ. byEmail: bản thử để link vào hộp thư giả, bản thật gửi email và không lưu mã gốc.
- * Không gửi email thì mã chỉ trả về cho người vừa nhập đúng mật khẩu.
+ * Mã mới thay mã cũ. byEmail: bản thử để link vào hộp thư giả; bản thật không lưu mã gốc,
+ * người gọi gửi email sau khi lưu xong. Không gửi email thì mã chỉ trả về cho người vừa nhập đúng mật khẩu.
  */
 function writeLink(tx: Transaction, id: string, account: DocumentData, byEmail: boolean) {
   const r = refs(), token = newToken(), linkId = sha256(token), now = Date.now(), expiresAt = now + (byEmail ? LINK_MS : CHANGE_MS);
   if (account.passwordLink?.id) tx.delete(r.link(account.passwordLink.id));
   tx.create(r.link(linkId), { accountId: id, expiresAt: Timestamp.fromMillis(expiresAt) });
-  if (byEmail) tx.set(r.outbox(id), { email: account.email, token, expiresAt });
+  if (byEmail && mailMode() === "outbox") tx.set(r.outbox(id), { email: account.email, token, expiresAt, kind: "password" });
   else tx.delete(r.outbox(id));
   return { token, saved: { id: linkId, createdAt: now, expiresAt } };
 }
@@ -187,16 +192,23 @@ function writeLink(tx: Transaction, id: string, account: DocumentData, byEmail: 
 export async function requestPasswordLink(identifierInput: unknown) {
   const identifier = normalize(identifierInput);
   if (!identifier || identifier.length > 254) return;
-  const r = refs();
-  await r.db.runTransaction(async (tx) => {
+  const r = refs(), mode = mailMode();
+  if (mode === "off") return;
+  const mail = await r.db.runTransaction(async (tx) => {
     const accountId = (await tx.get(r.key(identifier))).data()?.accountId;
-    if (typeof accountId !== "string") return;
+    if (typeof accountId !== "string") return null;
     const [account, member] = await Promise.all([tx.get(r.account(accountId)), tx.get(r.member(accountId))]);
     const data = account.data();
-    if (!data || !data.email || data.disabled === true || !member.exists || member.data()?.archived) return;
-    if (data.passwordLink && Date.now() - data.passwordLink.createdAt < LINK_EVERY_MS) return;
-    tx.update(account.ref, { passwordLink: writeLink(tx, accountId, data, true).saved });
+    if (!data || !data.email || data.disabled === true || !member.exists || member.data()?.archived) return null;
+    if (data.passwordLink && Date.now() - data.passwordLink.createdAt < LINK_EVERY_MS) return null;
+    const link = writeLink(tx, accountId, data, true);
+    tx.update(account.ref, { passwordLink: link.saved });
+    return { to: String(data.email), token: link.token, name: publicUser(accountId, member.data()!).name };
   });
+  if (mail && mode === "smtp") {
+    // Không báo lỗi cho người yêu cầu, để không lộ tài khoản nào có email
+    await sendMemberMail("password", mail.to, mail.token, mail.name).catch((error) => console.error("Member mail failed:", error instanceof Error ? error.name : "unknown"));
+  }
 }
 
 const expiredLink = () => new MemberError("Lượt đặt mật khẩu này đã hết hạn hoặc đã được dùng. Bạn hãy đăng nhập lại hoặc yêu cầu link mới.", 410);
@@ -230,6 +242,73 @@ export async function setMemberPassword(token: unknown, password: unknown) {
   });
 }
 
+// ---- Thành viên tự thêm hoặc đổi email ----
+
+/** Đang đăng nhập và nhập đúng mật khẩu thì được gửi link xác nhận về email mới. Email cũ vẫn dùng đến khi xác nhận. */
+export async function requestEmailChange(token: unknown, emailInput: unknown, password: unknown) {
+  const current = await readMember(token);
+  if (!current) throw new MemberError("Phiên đăng nhập đã hết hạn.", 401);
+  const email = normalize(emailInput);
+  if (!EMAIL.test(email) || email.length > 254) throw new MemberError("Email chưa đúng.");
+  if (typeof password !== "string" || !password || password.length > MAX_PASSWORD) throw new MemberError("Mật khẩu hiện tại chưa đúng.");
+  const mode = mailMode();
+  if (mode === "off") throw new MemberError("Web chưa gửi được email. Bạn liên hệ Ban Chấp hành nhé.", 503);
+  const r = refs(), id = current.accountId, found = (await r.account(id).get()).data();
+  if (!found) throw new MemberError("Phiên đăng nhập đã hết hạn.", 401);
+  await reserveAttempt(found.mssvKey);
+  if (!await verifyPassword(password, found.passwordHash)) throw new MemberError("Mật khẩu hiện tại chưa đúng.");
+  if (email === found.email) throw new MemberError("Đây đã là email của tài khoản.");
+  const linkToken = newToken(), linkId = sha256(linkToken);
+  await r.db.runTransaction(async (tx) => {
+    const [login, account, byEmail] = await Promise.all([tx.get(r.session(token as string)), tx.get(r.account(id)), tx.get(r.key(email))]);
+    const data = account.data(), now = Date.now(), expiresAt = now + LINK_MS;
+    if (!login.exists || !data || data.disabled === true || data.authVersion !== found.authVersion || login.data()?.authVersion !== data.authVersion) {
+      throw new MemberError("Phiên đăng nhập đã hết hạn.", 401);
+    }
+    if (byEmail.exists && byEmail.data()?.accountId !== id) throw new MemberError("Email này đã được tài khoản khác dùng.", 409);
+    if (data.emailLink && now - data.emailLink.createdAt < EMAIL_EVERY_MS) throw new MemberError("Bạn vừa gửi yêu cầu. Chờ một phút rồi thử lại nhé.", 429, 60);
+    if (data.emailLink?.id) tx.delete(r.emailLink(data.emailLink.id));
+    tx.create(r.emailLink(linkId), { accountId: id, email, expiresAt: Timestamp.fromMillis(expiresAt) });
+    tx.update(account.ref, { emailLink: { id: linkId, email, createdAt: now, expiresAt } });
+    tx.delete(r.limit(data.mssvKey));
+    if (mode === "outbox") tx.set(r.outbox("email-" + id), { email, token: linkToken, expiresAt, kind: "email" });
+  });
+  if (mode === "smtp") {
+    try { await sendMemberMail("email", email, linkToken, current.user.name); }
+    catch { throw new MemberError("Chưa gửi được email. Bạn kiểm tra lại địa chỉ hoặc thử lại sau.", 502); }
+  }
+  return { pendingEmail: email };
+}
+
+const expiredEmailLink = () => new MemberError("Link xác nhận đã hết hạn hoặc đã được dùng. Bạn đăng nhập rồi thêm email lại nhé.", 410);
+
+/** Bấm link trong email: email mới thành email của tài khoản. Không đăng xuất các thiết bị đang dùng. */
+export async function confirmEmail(token: unknown) {
+  if (typeof token !== "string" || !TOKEN.test(token)) throw expiredEmailLink();
+  const r = refs(), linkId = sha256(token);
+  return r.db.runTransaction(async (tx) => {
+    const link = (await tx.get(r.emailLink(linkId))).data();
+    if (!link || typeof link.accountId !== "string" || typeof link.email !== "string") throw expiredEmailLink();
+    const id = link.accountId, email = link.email;
+    const [account, member, byEmail] = await Promise.all([tx.get(r.account(id)), tx.get(r.member(id)), tx.get(r.key(email))]);
+    const data = account.data();
+    if (!data || data.disabled === true || !member.exists || member.data()?.archived || data.emailLink?.id !== linkId || data.emailLink.expiresAt <= Date.now()) throw expiredEmailLink();
+    if (byEmail.exists && byEmail.data()?.accountId !== id) throw new MemberError("Email này đã được tài khoản khác dùng.", 409);
+    if (data.email && data.email !== email) tx.delete(r.key(data.email));
+    tx.set(r.key(email), { accountId: id });
+    // Link đặt mật khẩu đã gửi về email cũ không dùng được nữa
+    if (data.passwordLink) { tx.delete(r.link(data.passwordLink.id)); tx.delete(r.outbox(id)); }
+    tx.update(account.ref, {
+      email, emailLink: FieldValue.delete(), revision: (Number(data.revision) || 0) + 1, updatedAt: FieldValue.serverTimestamp(),
+      ...(data.passwordLink ? { passwordLink: FieldValue.delete() } : {}),
+    });
+    tx.delete(r.emailLink(linkId));
+    tx.delete(r.outbox("email-" + id));
+    tx.create(r.log(), { action: "member-account.email", actorId: id, actorName: "Thành viên", memberId: id, timestamp: FieldValue.serverTimestamp() });
+    return { email };
+  });
+}
+
 // ---- Phần dành cho quản trị viên ----
 
 export async function listMemberAccounts() {
@@ -245,7 +324,7 @@ export async function listMemberAccounts() {
       };
     }),
     outbox: outbox.docs.map((doc) => doc.data()).filter((mail) => mail.expiresAt > Date.now())
-      .map((mail) => ({ email: String(mail.email), token: String(mail.token), expiresAt: Number(mail.expiresAt) })),
+      .map((mail) => ({ email: String(mail.email), token: String(mail.token), expiresAt: Number(mail.expiresAt), kind: mail.kind === "email" ? "email" : "password" })),
   };
 }
 
@@ -362,13 +441,15 @@ export async function updateMemberAccount(session: AdminSession, body: Record<st
     // Đổi email hoặc khóa tài khoản: link đã gửi trước đó không dùng được nữa
     const dropLink = old.passwordLink && (changed.includes("email") || disabled);
     if (dropLink) { tx.delete(r.link(old.passwordLink.id)); tx.delete(r.outbox(id)); }
+    const dropEmailLink = old.emailLink && changed.includes("email");
+    if (dropEmailLink) { tx.delete(r.emailLink(old.emailLink.id)); tx.delete(r.outbox("email-" + id)); }
     if (changed.includes("email")) {
       if (old.email) tx.delete(r.key(old.email));
       if (email) tx.set(r.key(email), { accountId: id });
     }
     tx.update(account.ref, {
       email, disabled, authVersion: randomUUID(), revision: old.revision + 1, updatedAt: FieldValue.serverTimestamp(),
-      ...(dropLink ? { passwordLink: FieldValue.delete() } : {}),
+      ...(dropLink ? { passwordLink: FieldValue.delete() } : {}), ...(dropEmailLink ? { emailLink: FieldValue.delete() } : {}),
     });
     tx.create(r.log(), {
       action: "member-account.update", actorId: session.accountRef.id, actorName: session.user.name, memberId: id, changed,
@@ -380,15 +461,22 @@ export async function updateMemberAccount(session: AdminSession, body: Record<st
 export async function sendMemberLink(session: AdminSession, body: Record<string, unknown>) {
   const id = typeof body.id === "string" ? body.id : "";
   if (!id || id.includes("/") || id.length > 128) throw new MemberError("Dữ liệu chưa hợp lệ.");
-  const r = refs();
-  await r.db.runTransaction(async (tx) => {
+  const r = refs(), mode = mailMode();
+  if (mode === "off") throw new MemberError("Web chưa cài hộp thư gửi email. Hãy dùng Đặt lại mật khẩu.", 503);
+  const mail = await r.db.runTransaction(async (tx) => {
     await verifyAdmin(tx, session);
     const [account, member] = await Promise.all([tx.get(r.account(id)), tx.get(r.member(id))]);
     const data = account.data();
     if (!data || !member.exists || member.data()?.archived) throw new MemberError("Tài khoản hoặc hồ sơ không tồn tại.", 404);
     if (!data.email) throw new MemberError("Tài khoản này chưa có email.", 409);
     if (data.disabled === true) throw new MemberError("Hãy mở khóa tài khoản trước khi gửi link.", 409);
-    tx.update(account.ref, { passwordLink: writeLink(tx, id, data, true).saved });
+    const link = writeLink(tx, id, data, true);
+    tx.update(account.ref, { passwordLink: link.saved });
     tx.create(r.log(), { action: "member-account.link", actorId: session.accountRef.id, actorName: session.user.name, memberId: id, timestamp: FieldValue.serverTimestamp() });
+    return { to: String(data.email), token: link.token, name: publicUser(id, member.data()!).name };
   });
+  if (mode === "smtp") {
+    try { await sendMemberMail("password", mail.to, mail.token, mail.name); }
+    catch { throw new MemberError("Chưa gửi được email. Kiểm tra lại địa chỉ email hoặc cài đặt hộp thư rồi thử lại.", 502); }
+  }
 }

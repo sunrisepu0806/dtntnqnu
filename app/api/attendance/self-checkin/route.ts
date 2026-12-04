@@ -1,5 +1,5 @@
 import { AttendanceError } from "@/lib/attendance-service";
-import { memberTrial } from "@/lib/member-trial";
+import { memberArea } from "@/lib/member-trial";
 import { readSession } from "@/lib/server-session";
 import { demQr, dongQr, moQr } from "@/lib/tu-diem-danh";
 
@@ -7,7 +7,7 @@ const json = (data: unknown, status = 200) => Response.json(data, { status, head
 
 // Màn hình QR tự điểm danh: mở, đếm lượt, đóng. Chỉ bật ở bản thử, như khu thành viên.
 export async function POST(request: Request) {
-  if (!memberTrial()) return json({ error: "Không tìm thấy." }, 404);
+  if (!memberArea()) return json({ error: "Không tìm thấy." }, 404);
   try {
     if (!request.headers.get("content-type")?.startsWith("application/json")) throw new AttendanceError("Dữ liệu chưa hợp lệ.", 415);
     const text = await request.text();

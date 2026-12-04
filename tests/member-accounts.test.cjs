@@ -8,6 +8,8 @@ const { getFirestore, FieldValue, Timestamp } = require('firebase-admin/firestor
 const { load } = require('./helpers.cjs');
 
 let app, db, api, guard, session, permissions, makeApi, n = 0;
+// Hộp thư giả lập: 'outbox' như bản thử; 'smtp' ghi lại email thay vì gửi thật
+const mail = { mode: 'outbox', sent: [], fail: false };
 const run = randomUUID().slice(0, 8);
 const sha = value => createHash('sha256').update(value).digest('hex');
 const status = code => error => error.status === code;
@@ -30,13 +32,14 @@ before(async () => {
     'server-only': {}, '@/lib/admin-guard': guard, '@/lib/firebase-admin': { adminDb: () => store },
     '@/lib/passwords': passwords,
     '@/lib/permissions': permissions,
+    '@/lib/member-mail': { mailMode: () => mail.mode, sendMemberMail: async (kind, to, token) => { if (mail.fail) throw Error('smtp'); mail.sent.push({ kind, to, token }); } },
     'firebase-admin/firestore': { FieldValue, Timestamp },
   });
   api = makeApi(db, load('lib/passwords.ts', { 'server-only': {} }));
 });
 after(async () => {
   if (!app) return;
-  for (const name of ['member_accounts', 'member_login_keys', 'member_login_limits', 'member_sessions', 'member_password_links', 'member_test_outbox']) {
+  for (const name of ['member_accounts', 'member_login_keys', 'member_login_limits', 'member_sessions', 'member_password_links', 'member_email_links', 'member_test_outbox']) {
     await db.recursiveDelete(db.collection(name));
   }
   for (const log of (await db.collection('operation_logs').get()).docs) if (String(log.data().memberId || '').startsWith('p' + run)) await log.ref.delete();
@@ -375,4 +378,64 @@ test('API chỉ mở trong bản thử, cho máy chủ có khóa đúng', () => 
       assert.equal(allowed({}, { ...good, [name]: value }), false, name);
     }
   } finally { fs.rmSync(dir, { recursive: true }); }
+});
+
+const emailTokenOf = async id => (await db.collection('member_test_outbox').doc('email-' + id).get()).data()?.token;
+
+test('thành viên tự thêm email: cần mật khẩu, xác nhận qua link rồi mới dùng để đăng nhập và lấy lại mật khẩu', async () => {
+  const p = await ready(), { token } = await api.loginMember(p.mssv, p.password);
+  const moi = `moi-${run}-${n}@example.test`;
+  await assert.rejects(api.requestEmailChange(token, moi, pass()), status(400));
+  await assert.rejects(api.requestEmailChange(token, 'khong-phai-email', p.password), status(400));
+  await assert.rejects(api.requestEmailChange('x'.repeat(43), moi, p.password), status(401));
+  assert.deepEqual(await api.requestEmailChange(token, moi.toUpperCase(), p.password), { pendingEmail: moi });
+  // Chưa xác nhận: email cũ vẫn là email của tài khoản, email mới chưa đăng nhập được
+  const truoc = await api.readMember(token);
+  assert.equal(truoc.email, p.email); assert.equal(truoc.pendingEmail, moi);
+  await assert.rejects(api.loginMember(moi, p.password), status(401));
+  await assert.rejects(api.requestEmailChange(token, moi, p.password), status(429));
+  const link = await emailTokenOf(p.id);
+  assert.deepEqual(await api.confirmEmail(link), { email: moi });
+  await assert.rejects(api.confirmEmail(link), status(410));
+  const sau = await api.readMember(token); // không bị đăng xuất
+  assert.equal(sau.email, moi); assert.equal(sau.pendingEmail, '');
+  assert.equal((await api.loginMember(moi, p.password)).user.mssv, p.mssv);
+  await assert.rejects(api.loginMember(p.email, p.password), status(401)); // email cũ không còn dùng
+  assert.ok(!(await db.collection('member_login_keys').doc(sha('email:' + p.email)).get()).exists);
+  assert.ok(!JSON.stringify((await db.collection('member_email_links').get()).docs.map(d => d.data())).includes(link));
+});
+
+test('không nhận email của tài khoản khác; link xác nhận cũ hết hiệu lực khi xin link mới hoặc quản trị đổi email', async () => {
+  const a = await ready(), b = await ready(), { token } = await api.loginMember(b.mssv, b.password);
+  await assert.rejects(api.requestEmailChange(token, a.email, b.password), status(409));
+  const moi = `doi-${run}-${n}@example.test`;
+  await api.requestEmailChange(token, moi, b.password);
+  const link = await emailTokenOf(b.id);
+  await edit(b, { email: `qt-${run}-${n}@example.test` });
+  await assert.rejects(api.confirmEmail(link), status(410));
+  await assert.rejects(api.confirmEmail('khong-hop-le'), status(410));
+});
+
+test('bản thật: link quên mật khẩu và link xác nhận gửi qua email, không lưu mã gốc; chưa cài hộp thư thì báo rõ', async () => {
+  const p = await ready();
+  mail.mode = 'smtp'; mail.sent = [];
+  try {
+    await api.requestPasswordLink(p.mssv);
+    assert.equal(mail.sent.length, 1);
+    assert.equal(mail.sent[0].kind, 'password'); assert.equal(mail.sent[0].to, p.email);
+    assert.equal(await tokenOf(p.id), undefined);
+    const moi = 'mk-' + pass();
+    await api.setMemberPassword(mail.sent[0].token, moi);
+    const { token } = await api.loginMember(p.mssv, moi);
+    await api.requestEmailChange(token, `smtp-${run}-${n}@example.test`, moi);
+    assert.equal(mail.sent[1].kind, 'email');
+    assert.equal(await emailTokenOf(p.id), undefined);
+    await api.confirmEmail(mail.sent[1].token);
+    mail.fail = true;
+    await assert.rejects(api.sendMemberLink(session, { id: p.id }), status(502));
+    await api.requestPasswordLink(p.mssv); // quên mật khẩu không báo lỗi gửi
+    mail.fail = false; mail.mode = 'off';
+    await assert.rejects(api.sendMemberLink(session, { id: p.id }), status(503));
+    await assert.rejects(api.requestEmailChange(token, `off-${run}@example.test`, moi), status(503));
+  } finally { mail.mode = 'outbox'; mail.fail = false; }
 });

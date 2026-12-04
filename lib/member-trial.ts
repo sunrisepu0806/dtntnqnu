@@ -12,16 +12,28 @@ export function memberTrial() {
     process.env.FIREBASE_AUTH_EMULATOR_HOST === "127.0.0.1:9099";
 }
 
+/** Khu thành viên đang mở: bản thử trên máy, hoặc bản thật khi bật NEXT_PUBLIC_MEMBER_AREA=on. Riêng thu tiền vẫn chỉ ở bản thử. */
+export function memberArea() {
+  return memberTrial() || process.env.NEXT_PUBLIC_MEMBER_AREA === "on";
+}
+
 const digest = (value: string) => createHash("sha256").update(value).digest();
+const bearerMatches = (request: Request, key: string) =>
+  timingSafeEqual(digest(request.headers.get("authorization") || ""), digest("Bearer " + key));
 
 /**
  * Chỉ máy chủ của web chính được gọi API thành viên. Bản thử dùng khóa ngẫu nhiên web chính tạo
  * trong thư mục tạm của máy này; bản thật phải dùng khóa riêng trong biến môi trường của hai máy chủ.
  */
 export function memberServiceAllowed(request: Request) {
-  if (!memberTrial() || request.headers.has("origin")) return false;
+  // Trình duyệt luôn gửi Origin với POST; máy chủ web chính thì không
+  if (request.headers.has("origin")) return false;
+  if (!memberTrial()) {
+    const key = process.env.MEMBER_SERVICE_KEY || "";
+    return process.env.NEXT_PUBLIC_MEMBER_AREA === "on" && key.length >= 32 && bearerMatches(request, key);
+  }
   if (!/^(127\.0\.0\.1|localhost):\d+$/.test(request.headers.get("host") || "")) return false;
   let key: string;
   try { key = readFileSync(join(tmpdir(), "qnu-member-service-demo.key"), "utf8").trim(); } catch { return false; }
-  return /^[a-f0-9]{64}$/.test(key) && timingSafeEqual(digest(request.headers.get("authorization") || ""), digest("Bearer " + key));
+  return /^[a-f0-9]{64}$/.test(key) && bearerMatches(request, key);
 }
