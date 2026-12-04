@@ -16,7 +16,7 @@ export function AdminPageContent({ children }: { children: React.ReactNode }) {
   return useContext(PageReadyContext) ? children : <WorkspacePlaceholder />;
 }
 
-const apiOnlyPages = new Set([attendanceReviewPath, "/admin/nghiep-vu-thu", "/admin/diem-danh/qr-hoat-dong", "/admin/diem-danh", "/admin/diem-danh/quet-ma", "/admin/duyet-diem-danh", "/admin/quan-ly", "/admin/phan-quyen", "/admin/tai-khoan-thanh-vien", "/admin/thu-tien"]);
+const apiOnlyPages = new Set([attendanceReviewPath, "/admin/nghiep-vu-thu", "/admin/diem-danh/qr-hoat-dong", "/admin/diem-danh", "/admin/diem-danh/quet-ma", "/admin/duyet-diem-danh", "/admin/quan-ly", "/admin/phan-quyen", "/admin/tai-khoan-thanh-vien", "/admin/thu-tien", "/admin/thong-bao"]);
 function startCheck(path: string, forceToken = false) {
   const needsFirebase = !apiOnlyPages.has(path);
   const uid = !forceToken && needsFirebase && auth.currentUser?.uid;

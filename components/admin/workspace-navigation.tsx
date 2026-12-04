@@ -13,6 +13,7 @@ const adminMenuItems: MenuItem[] = [
   ...(thuNghiem ? [
     { nhom: "Thành viên", ten: "Tài khoản thành viên", duongDan: "/admin/tai-khoan-thanh-vien" },
     { nhom: "Thành viên", ten: "Thu tiền", duongDan: "/admin/thu-tien", exact: true },
+    { nhom: "Thành viên", ten: "Thông báo", duongDan: "/admin/thong-bao" },
   ] : []),
   { nhom: "Quản lý", ten: "Quản lý đội", duongDan: "/admin/quan-ly", exact: true },
   { nhom: "Quản lý", ten: "Phân quyền", duongDan: "/admin/phan-quyen" },
@@ -36,6 +37,7 @@ export function workspaceMenuFor(user: SessionUser | null): MenuItem[] {
     { ten: "Đề nghị đã gửi", duongDan: "/admin/duyet-diem-danh", exact: true },
     { ten: "Quản lý đội", duongDan: "/admin/quan-ly", exact: true },
     ...(user.role === "Trưởng ban Truyền thông" ? [{ ten: "Quản trị web phụ", duongDan: "/admin/web-phu" }] : []),
+    ...(user.role === "Tổ trưởng" && thuNghiem ? [{ ten: "Thông báo tổ", duongDan: "/admin/thong-bao" }] : []),
   ];
 }
 
@@ -79,6 +81,7 @@ function navIconName(path: string): keyof typeof iconPaths {
     case "/admin/tai-khoan-thanh-vien": return "link";
     case "/admin/thu-tien": return "wallet";
     case "/admin/web-phu": return "file";
+    case "/admin/thong-bao": return "bell";
     default: return "home";
   }
 }

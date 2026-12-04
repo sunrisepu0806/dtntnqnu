@@ -4,6 +4,7 @@ import { useState, useEffect, useEffectEvent, useRef } from "react";
 import ActivitySessions from "@/components/admin/ActivitySessions";
 import { useAttendanceDraft } from "@/components/admin/useAttendanceDraft";
 import QrCamera from "@/components/admin/QrCamera";
+import QrTuQuet from "@/components/admin/QrTuQuet";
 import { CheckInQueue, sendCheckIn, type QueueItem } from "@/lib/check-in-queue";
 import Link from "next/link";
 import { useAdminUser } from "@/components/admin/FirebaseSessionGate";
@@ -14,10 +15,14 @@ type Member = { id: string; name: string; mssv: string };
 type Recent = { id: string; name: string; mssv: string; time: number };
 const labels = { pending: "Chờ admin duyệt", queued: "Đang chờ", saving: "Đang lưu", saved: "Đã lưu", duplicate: "Đã điểm danh trước đó", failed: "Chưa xác nhận", rejected: "Không hợp lệ" };
 
+const coMaQr = process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_TEST_MODE === "true";
+
 export default function TrangQuetDiemDanh() {
   const user = useAdminUser();
   const {draft,draftLoaded,saveDraft,storageError}=useAttendanceDraft<{activityId:string;sessionId:string;codes:string[]}>("scanner");
   const [opening,setOpening]=useState(false);
+  // Hai cách tách riêng: người quét dùng camera đọc mã của thành viên, hoặc chiếu mã QR cho thành viên tự quét (bản thử)
+  const [cheDo,setCheDo]=useState<"camera"|"ma-qr">("camera");
   const [editingSelection,setEditingSelection]=useState(false);
   const startLock=useRef(false);
   // Coming from the hub with activity + session already chosen: skip the extra "Bắt đầu" click.
@@ -66,6 +71,7 @@ export default function TrangQuetDiemDanh() {
       const d=await r.json();if(!r.ok)throw Error(d.error);
       setActivities(d.activities);
       const params=new URLSearchParams(window.location.search);
+      if(coMaQr&&params.get("che-do")==="ma-qr")setCheDo("ma-qr");
       const requested=d.activities.find((a:Activity)=>a.id===params.get("activityId"));
       if(requested){
         setSelected(requested.id);
@@ -120,11 +126,11 @@ export default function TrangQuetDiemDanh() {
     document.addEventListener("click", guardLink, true);
     return () => { window.removeEventListener("beforeunload", guard); document.removeEventListener("click", guardLink, true); };
   }, [pending, failed.length]);
-  async function start() {
+  async function start(mode: "camera"|"ma-qr" = cheDo) {
     const chosen = activities.find(a => a.id === selected);
     if (!sessionId) { setError("Hãy chọn buổi điểm danh."); return; }
     if (!chosen) { setError("Hãy chọn hoạt động."); return; }
-    if(startLock.current)return;startLock.current=true;setOpening(true);
+    if(startLock.current)return;startLock.current=true;setOpening(true);setCheDo(mode);
     try{const r=await fetch("/api/attendance/open",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({activityId:chosen.id,sessionId,password})});const d=await r.json();if(!r.ok)throw Error(d.error);}catch(e){setError(e instanceof Error?e.message:"Không mở được phiên.");return;}finally{startLock.current=false;setOpening(false);}
     try { audio.current ??= new AudioContext(); void audio.current.resume(); } catch { /* sound is optional */ }
     queue.current = new CheckInQueue<Member>(async member => {
@@ -136,7 +142,7 @@ export default function TrangQuetDiemDanh() {
       }
       return result;
     }, next => { const remaining=next.filter(i=>["queued","saving","failed"].includes(i.state)).map(i=>i.value.mssv);saveDraft(remaining.length?{activityId:chosen.id,sessionId,codes:remaining}:null);if (mounted.current) setItems(next); });
-    cooldown.current.clear(); setItems([]); setRecent([]); setTotal(null); setShowRecent(false); setStatsError(""); setError(""); setNotice(""); setActivity(chosen);
+    setCheDo(mode); cooldown.current.clear(); setItems([]); setRecent([]); setTotal(null); setShowRecent(false); setStatsError(""); setError(""); setNotice(""); setActivity(chosen);
   }
   function accept(code: string) {
     const normalized = code.trim().toLowerCase();
@@ -196,7 +202,7 @@ export default function TrangQuetDiemDanh() {
       <span>{scanFeedback.name}</span><span className="qr-feedback-id">{scanFeedback.mssv}</span>
       <small>{scanFeedback.duplicate ? "Không cộng thêm lượt" : "Đã lưu thành công"}</small>
     </div>}
-    <header className="scanner-heading"><h1>Quét mã điểm danh</h1></header>
+    <header className="scanner-heading"><h1>{activity && cheDo === "ma-qr" ? "Chiếu mã QR điểm danh" : "Quét mã điểm danh"}</h1></header>
     {storageError&&<p role="alert">{storageError}</p>}
     {!activity&&draft&&<div className="rounded-xl border bg-amber-50 p-4"><p>Có {draft.codes.length} lượt chưa xác nhận từ phiên trước.</p><button className={button} onClick={()=>{setSelected(draft.activityId);setSessionId(draft.sessionId);setManual(draft.codes.join("\n"));setNotice("Đã khôi phục danh sách. Mở phiên rồi bấm Thêm vào hàng đợi.");}}>Khôi phục danh sách</button><button className="p-3" onClick={()=>{if(confirm("Bỏ danh sách chưa gửi?"))saveDraft(null);}}>Bỏ bản nháp</button></div>}
     {!activity&&notice&&<p role="status">{notice}</p>}
@@ -228,18 +234,25 @@ export default function TrangQuetDiemDanh() {
           className="mt-2 w-full rounded-xl border p-3" onKeyDown={event => { if (event.key === "Enter") void start(); }} />
       </label>}
       <div className="scanner-setup-actions flex flex-wrap gap-3">
-        <button type="button" className={button} onClick={start}
+        <button type="button" className={button} onClick={() => void start("camera")}
           disabled={opening || !selectedSession || (selectedActivity?.requiresPassword && !password) || !online}>
-          {opening ? "Đang mở…" : "Bắt đầu điểm danh"}
+          {opening && cheDo === "camera" ? "Đang mở…" : coMaQr ? "Quét bằng camera" : "Bắt đầu điểm danh"}
         </button>
+        {coMaQr && <button type="button" className={button} onClick={() => void start("ma-qr")}
+          disabled={opening || !selectedSession || (selectedActivity?.requiresPassword && !password) || !online}>
+          {opening && cheDo === "ma-qr" ? "Đang mở…" : "Chiếu mã QR cho thành viên quét"}
+        </button>}
       </div>
+      {coMaQr && <p className="text-sm text-slate-500">Quét bằng camera: bạn đọc mã QR trên điện thoại từng thành viên. Chiếu mã QR: bạn chiếu một mã lên màn hình, thành viên tự quét bằng điện thoại.</p>}
     </section> : <>
       <section className={`${panel} scanner-active flex flex-wrap items-center justify-between gap-4`}><div><h2 className="font-bold text-lg">{activity.name}</h2><p className="text-sm text-slate-500">Ca {activity.sessions.find(s => s.id === sessionId)?.name} · {activity.sessions.find(s => s.id === sessionId)?.date.split("-").reverse().join("/")}</p><p><strong className="text-2xl scanner-accent">{total ?? "…"}</strong> người đã điểm danh · cập nhật mỗi 30 giây</p>{statsError && <p role="status">{statsError}</p>}</div><button className="scanner-btn-secondary" disabled={pending > 0} onClick={closeSession}>Đóng phiên</button></section>
+      {cheDo === "ma-qr" ? <QrTuQuet activityId={activity.id} sessionId={sessionId} password={password} tuMo /> : <>
       <div className="grid gap-5 lg:grid-cols-2"><section className={`${panel} space-y-4`}><div className="flex items-center justify-between"><h2 className="font-bold">Camera quét QR</h2><button className={button} onClick={() => { setError(""); try { void audio.current?.resume(); } catch { /* sound is optional */ } setCamera(v => !v); }}>{camera ? "Tắt camera" : "Bật camera"}</button></div><QrCamera enabled={camera} onCode={scan} onError={message => { setError(message); setCamera(false); }} />{camera ? <p className="scanner-hint">Đưa mã QR vào giữa khung, giữ đủ gần để mã chiếm khoảng 1/3 khung và tránh chỗ loá. Mã đảo màu hay có màu vẫn quét được.</p> : <p className="text-sm text-slate-500">Bật camera hoặc nhập MSSV bên dưới. Đưa từng mã vào khung; có thể tiếp tục quét khi lượt trước đang lưu.</p>}{notice && <p role="status" className="rounded-xl bg-sky-50 p-3 text-sky-900">{notice}</p>}<label className="block font-semibold" htmlFor="manual-mssv">Nhập MSSV / danh sách tối đa 300 người</label><textarea id="manual-mssv" value={manual} onChange={e => setManual(e.target.value)} rows={3} placeholder="Mỗi dòng một MSSV, hoặc phân cách bằng dấu phẩy" className="w-full rounded-xl border p-3 font-mono" /><div className="flex flex-wrap gap-3"><button className={button} onClick={submitManual} disabled={!manual.trim() || !online}>Thêm vào hàng đợi</button></div></section>
       <section className={`${panel} space-y-4`}><h2 className="font-bold">Kết quả trên thiết bị này</h2><div className="grid grid-cols-3 gap-2 text-center"><p className="rounded-xl bg-green-50 p-3"><strong className="block text-2xl text-green-700">{confirmed}</strong>Đã lưu</p><p className="rounded-xl bg-sky-50 p-3"><strong className="block text-2xl">{pending}</strong>Đang xử lý</p><p className="rounded-xl bg-amber-50 p-3"><strong className="block text-2xl">{failed.length}</strong>Cần thử lại</p></div><p className="text-sm text-slate-500">Chỉ “Đã lưu” hoặc “Đã điểm danh trước đó” là đã được server xác nhận. Lượt chưa xác nhận được lưu nháp trên thiết bị tối đa 7 ngày; cần khôi phục và gửi lại sau khi mở trang.</p>{failed.length > 0 && <button className={button} disabled={!online} onClick={() => queue.current?.retryFailed()}>Thử lại {failed.length} lượt lỗi</button>}<div aria-live="polite" className="max-h-96 space-y-2 overflow-y-auto">{[...failed, ...items.filter(i => i.state !== "failed").reverse().slice(0, 30)].map(item => <div key={item.key} className={`rounded-xl border p-3 ${item.state === "failed" ? "border-amber-300 bg-amber-50" : item.state === "rejected" ? "border-red-200 bg-red-50" : item.state === "saved" ? "border-green-200 bg-green-50" : "border-slate-200"}`}><div className="flex flex-wrap justify-between gap-2"><strong>{item.state === "rejected" ? "Mã " + item.value.mssv : item.value.name}</strong><span className="text-sm">{labels[item.state]}</span></div>{item.state === "rejected" ? <p className="text-sm text-slate-500">Không có trong danh sách thành viên. Kiểm tra lại mã hoặc nhập MSSV.</p> : item.value.name !== item.value.mssv && <p className="text-sm text-slate-500">{item.value.mssv}</p>}{item.error && item.state !== "rejected" && <p className="text-sm text-red-700">{item.error}</p>}</div>)}{!items.length && <p className="py-8 text-center text-slate-400">Chưa có mã nào được quét trong phiên này.</p>}</div></section></div>
+      </>}
       <details className={`${panel} task-disclosure`} onToggle={e => setShowRecent(e.currentTarget.open)}><summary>20 lượt gần nhất · Tất cả thiết bị</summary><div className="divide-y">{recent.map(r => <div key={r.id} className="flex flex-wrap justify-between gap-2 py-3"><span>{r.name} <span className="text-sm text-slate-500">({r.mssv})</span></span><time className="text-sm text-slate-500">{r.time ? new Date(r.time).toLocaleTimeString("vi-VN") : "Đang cập nhật"}</time></div>)}{!recent.length && total === 0 && <p className="text-slate-500">Chưa có lượt điểm danh.</p>}</div></details>
     </>}
-    {process.env.NEXT_PUBLIC_TEST_MODE === "true" && user && canAccess(user, "/admin/diem-danh/thu-qr") &&
+    {process.env.NEXT_PUBLIC_TEST_MODE === "true" && !(activity && cheDo === "ma-qr") && user && canAccess(user, "/admin/diem-danh/thu-qr") &&
       <Link href="/admin/diem-danh/thu-qr" className="scanner-practice inline-flex items-center min-h-11">Thử camera với 90 thành viên mẫu →</Link>}
   </div>;
 }

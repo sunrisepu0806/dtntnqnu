@@ -11,6 +11,9 @@ import workspace from "../overview.module.css";
 import AttendanceSections from "./AttendanceSections";
 import styles from "./attendance.module.css";
 
+// Bản thử: chiếu mã QR cho thành viên tự quét, tách riêng với quét bằng camera
+const coMaQr = process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_TEST_MODE === "true";
+
 type Activity = { id: string; name: string; sessions: ActivitySession[] };
 type Filter = "today" | "all";
 
@@ -154,11 +157,14 @@ export default function AttendanceHome() {
                 </button>
               ))}
             </div> : <p className={styles.empty}>Hoạt động chưa có ca. <Link className={styles.textButton} href="/admin/diem-danh/hoat-dong">Quản lý hoạt động</Link></p>}
-            {session ? (
+            {session ? <div className={styles.continueRow}>
               <Link className={styles.continueButton} href={{ pathname: "/admin/diem-danh/quet-ma", query: { activityId: chosen.id, sessionId: session.id } }}>
-                Tiếp tục điểm danh <WorkspaceIcon name="next" />
+                {coMaQr ? "Quét bằng camera" : "Tiếp tục điểm danh"} <WorkspaceIcon name="next" />
               </Link>
-            ) : <button type="button" className={styles.continueButton} disabled>Tiếp tục điểm danh <WorkspaceIcon name="next" /></button>}
+              {coMaQr && <Link className={styles.continueButton} href={{ pathname: "/admin/diem-danh/quet-ma", query: { activityId: chosen.id, sessionId: session.id, "che-do": "ma-qr" } }}>
+                Chiếu mã QR cho thành viên quét <WorkspaceIcon name="next" />
+              </Link>}
+            </div> : <button type="button" className={styles.continueButton} disabled>Tiếp tục điểm danh <WorkspaceIcon name="next" /></button>}
           </>}
         </section>
       </div>

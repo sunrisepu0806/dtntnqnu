@@ -1,4 +1,5 @@
 import { adminDb } from "@/lib/firebase-admin";
+import { memberCache } from "@/lib/member-report-cache";
 import { monthRange } from "@/lib/monthly-report";
 
 import { attendanceDay } from "@/lib/attendance-day";
@@ -81,7 +82,6 @@ async function records(filter: {month:string} | {id:string;memberId:string}) {
 
 const MEMBER_TTL_MS = 5 * 60 * 1000;
 const MEMBER_CACHE = "public, s-maxage=300, stale-while-revalidate=600";
-const memberCache = new Map<string,{body:unknown;at:number}>();
 
 type RankingRow ={member:{fullName:string;group:string};points:number;group:number;department:number};
 

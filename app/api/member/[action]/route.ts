@@ -3,6 +3,9 @@ import { GET as memberReport } from "@/app/api/public/member-report/route";
 import { loginMember, logoutMember, MemberError, readMember, requestPasswordLink, setMemberPassword, startPasswordChange } from "@/lib/member-accounts";
 import { memberChooseExtra, memberFees, memberSetSize } from "@/lib/fees";
 import { memberServiceAllowed } from "@/lib/member-trial";
+import { thongBaoChoThanhVien } from "@/lib/thong-bao";
+import { tuDiemDanh } from "@/lib/tu-diem-danh";
+import { forgetMemberReport } from "@/lib/member-report-cache";
 
 const json = (data: unknown, status = 200, headers: Record<string, string> = {}) =>
   Response.json(data, { status, headers: { "Cache-Control": "no-store", ...headers } });
@@ -46,6 +49,20 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
         if (!member) throw new MemberError("Phiên đăng nhập đã hết hạn.", 401);
         return json({ phieu: action === "fee" ? await memberFees(member.accountId)
           : action === "fee-size" ? await memberSetSize(member.accountId, body) : await memberChooseExtra(member.accountId, body) });
+      }
+      case "notices": {
+        // Tổ lấy từ hồ sơ của phiên, không nhận từ yêu cầu
+        const member = await readMember(token);
+        if (!member) throw new MemberError("Phiên đăng nhập đã hết hạn.", 401);
+        return json({ thongBao: await thongBaoChoThanhVien(member.user.group) });
+      }
+      case "self-checkin": {
+        // Người điểm danh là chủ phiên; yêu cầu chỉ mang mã QR
+        const member = await readMember(token);
+        if (!member) throw new MemberError("Phiên đăng nhập đã hết hạn.", 401);
+        const ketQua = await tuDiemDanh(member.accountId, body.ma);
+        if (!ketQua.daCo) forgetMemberReport(member.user.mssv); // để điểm mới hiện ngay
+        return json({ ketQua });
       }
       default: return json({ error: "Không tìm thấy." }, 404);
     }

@@ -402,6 +402,7 @@ details[open] > .approval-batch-summary .approval-batch-chevron { transform:rota
  .scanner-setup-actions{display:grid;grid-template-columns:minmax(0,1fr)}
  .scanner-setup-actions>button:first-child{width:100%}
  .scanner-setup-actions>button:last-child{justify-self:center;font-size:12px;padding:6px 10px}
+ .scanner-setup-actions>button+button{justify-self:stretch;width:100%;padding:8px 12px}
  .scanner-active{gap:8px}.scanner-active>button{min-height:40px}
  .attendance-scanner p{overflow-wrap:anywhere}
 }

@@ -53,6 +53,8 @@
 .list button[aria-pressed=true] .radioDot { border: 5px solid var(--blue); background: white; }
 .empty { padding: 16px 0; color: var(--muted); font-size: 13px; line-height: 1.65; }
 .textButton { min-height: 36px; margin-right: 12px; }
+.continueRow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.continueRow .continueButton { margin-top: 0; }
 .continueButton {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin-top: 16px;
   min-height: 38px; padding: 8px 16px; border-radius: 8px; background: var(--blue); color: white; font-size: 13px; font-weight: 600;

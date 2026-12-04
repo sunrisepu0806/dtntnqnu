@@ -4,7 +4,7 @@ import type { DocumentData, Transaction } from "firebase-admin/firestore";
 import { verifyAdmin, type requireAdmin } from "@/lib/admin-guard";
 import { AttendanceError } from "@/lib/attendance-service";
 import { adminDb } from "@/lib/firebase-admin";
-import { joinTermLabel, joinTermOptions, parseJoinTerm, previousTerm } from "@/lib/join-term";
+import { joinTermLabel, joinTermOptions, parseJoinTerm, previousTerm, termOf } from "@/lib/join-term";
 import { memberGroup } from "@/lib/member-scope";
 import { groupNumber } from "@/lib/permissions";
 import {
@@ -40,6 +40,8 @@ type Book = { kho: Kho; idTiep: number; cuoi: Record<string, unknown> | null };
 type Profile = { id: string; mssv: string; ten: string; group: string; to: string; department: string; archived: boolean; joinTerm: string };
 type Conflict = { so: number; ten: string; mssv: string; muon: "moi" | "cu"; lyDo: string };
 
+// 0: học kỳ hiện tại, 1: các kỳ sau, 2: các kỳ đã qua
+const nhomKy = (k: string, hienTai: string) => k === hienTai ? 0 : k > hienTai ? 1 : 2;
 const bookRef = () => adminDb().collection("fee_books").doc("main");
 const random = (max: number) => randomInt(max);
 const fail = (message: string, status = 409) => new AttendanceError(message, status);
@@ -178,7 +180,11 @@ function view(kho: Kho, profiles: Profile[], conflicts: Conflict[], soKy?: unkno
   });
   // Học kỳ có thể chọn cho kỳ thu tiếp theo: sau học kỳ của kỳ trước
   const lastKey = kho.ky.findLast((k) => k.maKy)?.maKy ?? "";
-  const nextTerms = joinTermOptions(new Date()).filter((k) => k > lastKey).reverse().map((k) => ({ ma: k, ten: joinTermLabel(k) }));
+  // Học kỳ hiện tại đứng đầu (mặc định), rồi kỳ sau, rồi các kỳ cũ hơn
+  const hienTai = termOf(new Date());
+  const nextTerms = joinTermOptions(new Date()).filter((k) => k > lastKey)
+    .sort((a, b) => nhomKy(a, hienTai) - nhomKy(b, hienTai) || (a > hienTai ? a.localeCompare(b) : b.localeCompare(a)))
+    .map((k) => ({ ma: k, ten: joinTermLabel(k) }));
   if (!ky) return { cacKy: summary, ky: null, tongHop: null, thanhVien: [], giaoDich: [], nhatKy: kho.nhatKy.slice(0, 30), hocKyTiep: nextTerms, xungDot: [] };
   const phieu = new Map(phieuCuaKy(kho, ky).map((p) => [p.thanhVien, p]));
   const latest = ky === kyMoiNhat(kho);
