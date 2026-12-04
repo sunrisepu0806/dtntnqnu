@@ -6,6 +6,7 @@ import { AttendanceError } from "@/lib/attendance-service";
 import { adminDb } from "@/lib/firebase-admin";
 import { joinTermLabel, joinTermOptions, parseJoinTerm, previousTerm, termOf } from "@/lib/join-term";
 import { memberGroup } from "@/lib/member-scope";
+import { memberTrial } from "@/lib/member-trial";
 import { groupNumber } from "@/lib/permissions";
 import {
   coAo, coTien, daChot, dangKiemTra, daDong, daTich, tichKhoan, nhanTienTich, datChotSize, datGia, datCachThu, datMoDangKy, datMuaThem, ghiThuCong, huyThuCong, datSize, nhanDangKy, docThongBao, doiLoai, doiNghi, dongThu, kyMoiNhat, loaiTrongKy, moThu, nhanThongBao,
@@ -290,6 +291,10 @@ function markNew(kho: Kho, ky: Ky, profiles: Profile[], text: unknown, onChange:
 
 /** Các việc của thủ quỹ. Trả về thông báo và sổ sau khi làm. */
 export async function changeFees(session: AdminSession, body: Record<string, unknown>) {
+  // Web thật chỉ thu tay qua tổ trưởng: không giả lập giao dịch, không xóa sổ, không bật SePay
+  if (!memberTrial() && (body.viec === "lam-lai" || body.viec === "gia-lap" || (body.viec === "cach-thu" && body.cach !== "thu-cong"))) {
+    throw new AttendanceError("Web thật chỉ thu tay qua tổ trưởng.", 400);
+  }
   if (body.viec === "lam-lai") {
     await adminDb().runTransaction(async (tx) => { await verifyAdmin(tx, session); tx.delete(bookRef()); });
     return { thongBao: "Đã xóa sổ thu thử. Mọi hồ sơ hiện có được tính là thành viên cũ.", duLieu: await viewFees(session) };
@@ -327,6 +332,7 @@ export async function changeFees(session: AdminSession, body: Record<string, unk
       }
       case "mo-thu": {
         const draft = ky?.trangThai === "nhap";
+        if (ky && !memberTrial() && ky.cachThu !== "thu-cong") throw fail("Ghi lời nhắn cách nộp tiền rồi mới mở thu.");
         message = done(moThu(kho, body.ky, random), () => draft ? `${ky!.ten}: chốt giá và mở thu ${ky!.phieu.length} bạn` : `${ky!.ten}: mở thu lại`);
         break;
       }
@@ -483,7 +489,7 @@ function memberSheets(kho: Kho, accountId: string) {
     if (!p) return [];
     const daNop = daDong(kho, ky.so, tv.so), pending = !daNop && dangKiemTra(kho, ky.so, tv.so);
     return [{
-      ky: { so: ky.so, ten: ky.ten, trangThai: ky.trangThai, cachThu: ky.cachThu, huongDan: ky.huongDan }, thieuGia: draft ? thieuGia(ky) : [], loai: p.loai, khoan: p.khoan, tong: p.tong, daNop, dangKiemTra: pending,
+      ky: { so: ky.so, ten: ky.ten, trangThai: ky.trangThai, cachThu: memberTrial() ? ky.cachThu : "thu-cong" as const, huongDan: ky.huongDan }, thieuGia: draft ? thieuGia(ky) : [], loai: p.loai, khoan: p.khoan, tong: p.tong, daNop, dangKiemTra: pending,
       dongDu: p.tong > 0 && daNop >= p.tong, daTich: [...daTich(kho, ky.so, tv.so).keys()],
       giaMuaThem: p.loai === "cu" ? { ao: ky.gia.ao, day: ky.gia.day } : null,
       coAo: coAo(p), ao: ky.dangKyAo.get(tv.so) ?? null, doiSize: nhanDangKy(ky) && !ky.chotSize,

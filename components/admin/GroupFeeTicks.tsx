@@ -8,7 +8,8 @@ import type { GroupFeeView } from "@/lib/fees";
  * Ô tích đóng tiền Dây · Áo · Quỹ trong danh sách tổ. Dùng chung API với trang Thu theo tổ:
  * tổ trưởng chỉ tích được bạn trong tổ mình, máy chủ kiểm tra lại. Bản thử: chỉ hiện khi chạy dev:test.
  */
-export const FEE_TRIAL = process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_TEST_MODE === "true";
+// Cột đóng tiền trong danh sách tổ: bản thử trên máy, hoặc web thật khi đã mở khu thành viên
+export const FEE_TRIAL = (process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_TEST_MODE === "true") || process.env.NEXT_PUBLIC_MEMBER_AREA === "on";
 export const COT_TIEN: Khoan[] = ["day", "ao", "quy"];
 type Row = GroupFeeView["thanhVien"][number];
 const money = (n: number) => n.toLocaleString("vi-VN") + "đ";

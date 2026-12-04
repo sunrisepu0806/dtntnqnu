@@ -6,7 +6,7 @@ const { initializeApp, deleteApp } = require('firebase-admin/app');
 const { getFirestore, Timestamp } = require('firebase-admin/firestore');
 const { load } = require('./helpers.cjs');
 
-let app, db, fees, session, n = 0;
+let app, db, fees, session, n = 0, trial = true;
 const run = 'fee' + randomUUID().slice(0, 6), users = [];
 const GIA = { ao: 120000, day: 20000, quy: 100000 };
 const status = code => error => error.status === code;
@@ -25,11 +25,13 @@ before(async () => {
     'server-only': {}, '@/lib/admin-guard': guard, '@/lib/attendance-service': { AttendanceError }, '@/lib/firebase-admin': { adminDb: () => db },
     '@/lib/fee-logic': load('lib/fee-logic.ts'), '@/lib/join-term': load('lib/join-term.ts'),
     '@/lib/member-scope': load('lib/member-scope.ts'), '@/lib/permissions': load('lib/permissions.ts'),
+    '@/lib/member-trial': { memberTrial: () => trial },
   }, { structuredClone });
   // Bài thử khác có thể để lại hồ sơ; sổ chỉ tính những người có trong users lúc chạy
   for (const doc of (await db.collection('users').get()).docs) await doc.ref.delete();
 });
 beforeEach(async () => {
+  trial = true;
   await db.doc('fee_books/main').delete();
   for (const ref of users.splice(0)) await ref.delete();
 });
@@ -463,4 +465,13 @@ test('chỉ quản trị viên còn quyền mới thao tác; thao tác sai khôn
   assert.equal(JSON.stringify((await db.doc('fee_books/main').get()).data()), before);
   assert.match((await act({ viec: 'lam-lai' })).thongBao, /Đã xóa sổ/);
   assert.equal((await db.doc('fee_books/main').get()).exists, true); // mở lại sau khi xóa thì tạo sổ mới
+});
+
+test('web thật chỉ thu tay: chặn giả lập, xóa sổ và SePay', async () => {
+  trial = false;
+  await fees.changeFees(session, { viec: 'tao-ky', ten: 'Kỳ thật' });
+  for (const body of [{ viec: 'lam-lai' }, { viec: 'gia-lap', ky: 1, cach: 'du' }, { viec: 'cach-thu', ky: 1, cach: 'sepay', huongDan: 'x' }]) {
+    await assert.rejects(fees.changeFees(session, body), status(400));
+  }
+  await fees.changeFees(session, { viec: 'cach-thu', ky: 1, cach: 'thu-cong', huongDan: 'Nộp cho tổ trưởng' });
 });

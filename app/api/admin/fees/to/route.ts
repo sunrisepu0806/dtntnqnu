@@ -1,6 +1,6 @@
 import { AttendanceError } from "@/lib/attendance-service";
 import { tickGroupFee, viewGroupFees } from "@/lib/fees";
-import { memberTrial } from "@/lib/member-trial";
+import { memberArea } from "@/lib/member-trial";
 import { readSession } from "@/lib/server-session";
 
 // Thu theo tổ: tổ trưởng tích dây, áo, quỹ cho thành viên trong tổ mình; admin xem mọi tổ
@@ -14,7 +14,7 @@ async function staff() {
 }
 
 async function handle(work: () => Promise<Response>) {
-  if (!memberTrial()) return json({ error: "Phần này chỉ dùng trong bản thử trên máy." }, 404);
+  if (!memberArea()) return json({ error: "Không tìm thấy." }, 404);
   try { return await work(); } catch (error) {
     if (error instanceof AttendanceError) return json({ error: error.message }, error.status);
     console.error("Group fee API failed:", error instanceof Error ? error.name : "unknown");

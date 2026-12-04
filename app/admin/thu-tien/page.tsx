@@ -1,9 +1,9 @@
 import { notFound } from "next/navigation";
-import { memberTrial } from "@/lib/member-trial";
+import { memberArea } from "@/lib/member-trial";
 import FeeDesk from "./FeeDesk";
 
-// Bản thử với Firebase giả lập: trên web thật luôn trả về trang 404
+// Thu tiền: bản thử trên máy, hoặc web thật khi đã mở khu thành viên (chỉ thu tay qua tổ trưởng)
 export default function FeesPage() {
-  if (!memberTrial()) notFound();
+  if (!memberArea()) notFound();
   return <FeeDesk />;
 }

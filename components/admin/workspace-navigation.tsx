@@ -12,7 +12,7 @@ const adminMenuItems: MenuItem[] = [
   { nhom: "Thành viên", ten: "Danh sách thành viên", duongDan: "/admin/thanh-vien" },
   { nhom: "Thành viên", ten: "Nhập, xuất Excel", duongDan: "/admin/thanh-vien/cong-cu" },
   ...(khuThanhVien ? [{ nhom: "Thành viên", ten: "Tài khoản thành viên", duongDan: "/admin/tai-khoan-thanh-vien" }] : []),
-  ...(thuNghiem ? [{ nhom: "Thành viên", ten: "Thu tiền", duongDan: "/admin/thu-tien", exact: true }] : []),
+  ...(khuThanhVien ? [{ nhom: "Thành viên", ten: "Thu tiền", duongDan: "/admin/thu-tien", exact: true }] : []),
   ...(khuThanhVien ? [{ nhom: "Thành viên", ten: "Thông báo", duongDan: "/admin/thong-bao" }] : []),
   { nhom: "Quản lý", ten: "Quản lý đội", duongDan: "/admin/quan-ly", exact: true },
   { nhom: "Quản lý", ten: "Phân quyền", duongDan: "/admin/phan-quyen" },

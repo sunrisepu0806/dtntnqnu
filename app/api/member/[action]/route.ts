@@ -2,7 +2,7 @@ import { AttendanceError } from "@/lib/attendance-service";
 import { reportResponse as memberReport } from "@/lib/member-report";
 import { confirmEmail, loginMember, logoutMember, MemberError, readMember, requestEmailChange, requestPasswordLink, setMemberPassword, startPasswordChange } from "@/lib/member-accounts";
 import { memberChooseExtra, memberFees, memberSetSize } from "@/lib/fees";
-import { memberServiceAllowed, memberTrial } from "@/lib/member-trial";
+import { memberArea, memberServiceAllowed } from "@/lib/member-trial";
 import { thongBaoChoThanhVien } from "@/lib/thong-bao";
 import { tuDiemDanh } from "@/lib/tu-diem-danh";
 import { forgetMemberReport } from "@/lib/member-report-cache";
@@ -44,7 +44,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
       case "fee":
       case "fee-size":
       case "fee-choice": {
-        if (!memberTrial()) return json({ error: "Không tìm thấy." }, 404); // thu tiền chưa mở trên web thật
+        if (!memberArea()) return json({ error: "Không tìm thấy." }, 404);
         // Chỉ dùng tài khoản của phiên; không nhận mã thành viên từ yêu cầu
         const member = await readMember(token);
         if (!member) throw new MemberError("Phiên đăng nhập đã hết hạn.", 401);

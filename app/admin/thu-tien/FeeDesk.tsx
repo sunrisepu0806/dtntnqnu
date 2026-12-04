@@ -14,6 +14,8 @@ type Term = NonNullable<FeeView["ky"]>;
 type Send = (body: Record<string, unknown>) => Promise<boolean>;
 
 const PAGE = 30;
+// Bản thử trên máy: có nhãn thử và nút xóa sổ. Web thật thu tiền thật nên không có hai thứ này.
+const THU = process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_TEST_MODE === "true";
 const money = (n: number) => n.toLocaleString("vi-VN") + "đ";
 const time = (s: string) => new Date(s).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" });
 const TERM_STATE = { nhap: "Bản nháp, chưa thu", mo: "Đang mở thu", dong: "Đã đóng thu" };
@@ -221,7 +223,7 @@ export default function FeeDesk() {
 
   return <section className={base.page}>
     <header className={base.header}><div><h1>Thu tiền</h1><p>Làm lần lượt từng bước bên dưới. Tiền do tổ trưởng thu và tích trong danh sách tổ.</p></div></header>
-    <p className={styles.trial}><strong>Bản thử trên máy</strong>, không có tiền thật.</p>
+    {THU && <p className={styles.trial}><strong>Bản thử trên máy</strong>, không có tiền thật.</p>}
     <div aria-live="polite">
       {notice && <p className={base.notice}>{notice}</p>}
       {error && <p role="alert" className={base.error}>{error}</p>}
@@ -362,7 +364,7 @@ export default function FeeDesk() {
       <details className={styles.card}>
         <summary className={styles.summary}>Nhật ký thay đổi</summary>
         <ul className={styles.lines} style={{ marginTop: 8 }}>{data.nhatKy.map((n, i) => <li key={i}><span className={styles.money}>{time(n.luc)}</span> · {n.viec}</li>)}</ul>
-        <button type="button" className={base.danger} style={{ marginTop: 12 }} disabled={busy} onClick={() => { if (window.confirm("Xóa sổ thu thử? Mọi kỳ, phiếu và tích đóng tiền sẽ mất. Hồ sơ thành viên không bị ảnh hưởng.")) void send({ viec: "lam-lai" }); }}>Làm lại sổ thử</button>
+        {THU && <button type="button" className={base.danger} style={{ marginTop: 12 }} disabled={busy} onClick={() => { if (window.confirm("Xóa sổ thu thử? Mọi kỳ, phiếu và tích đóng tiền sẽ mất. Hồ sơ thành viên không bị ảnh hưởng.")) void send({ viec: "lam-lai" }); }}>Làm lại sổ thử</button>}
       </details>
     </>}
   </section>;

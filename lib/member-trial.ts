@@ -12,7 +12,7 @@ export function memberTrial() {
     process.env.FIREBASE_AUTH_EMULATOR_HOST === "127.0.0.1:9099";
 }
 
-/** Khu thành viên đang mở: bản thử trên máy, hoặc bản thật khi bật NEXT_PUBLIC_MEMBER_AREA=on. Riêng thu tiền vẫn chỉ ở bản thử. */
+/** Khu thành viên đang mở: bản thử trên máy, hoặc bản thật khi bật NEXT_PUBLIC_MEMBER_AREA=on. Bản thật chỉ thu tay, chưa có SePay. */
 export function memberArea() {
   return memberTrial() || process.env.NEXT_PUBLIC_MEMBER_AREA === "on";
 }
