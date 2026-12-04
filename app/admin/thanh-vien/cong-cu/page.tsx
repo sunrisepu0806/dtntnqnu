@@ -1,7 +1,9 @@
 "use client";
 import { memberGroup, memberDepartment } from "@/lib/member-scope";
 
-import { useState, useEffect, useRef } from "react";
+import { Suspense, useState, useEffect, useRef } from "react";
+import { useSearchParams } from "next/navigation";
+import SoCaDoi from "./SoCaDoi";
 import { WorkspaceIcon } from "@/components/admin/workspace-navigation";
 import styles from "../../sections.module.css";
 import { cleanId, directoryMembers, formatDobString, normalizeGroup, normalizeDepartment, type Member } from "@/lib/member-directory";
@@ -27,8 +29,14 @@ const EXPORT_LABELS: Record<string, string> = {
   qrCode: "Mã QR",
 };
 
-export default function TrangCongCuThanhVien() {
-  const [tab, setTab] = useState<"Nhập Excel" | "Xuất báo cáo" | "Đối soát">("Nhập Excel");
+const TABS = ["Nhập Excel", "Xuất danh sách", "Xuất sổ đội", "Đối soát"] as const;
+
+export default function TrangCongCu() {
+  return <Suspense fallback={<p role="status">Đang tải…</p>}><TrangCongCuThanhVien /></Suspense>;
+}
+
+function TrangCongCuThanhVien() {
+  const [tab, setTab] = useState<(typeof TABS)[number]>(useSearchParams().get("tab") === "so-doi" ? "Xuất sổ đội" : "Nhập Excel");
   const [requested, setRequested] = useState(false);
   const [rosterReady, setRosterReady] = useState(false);
   const [rosterError, setRosterError] = useState(false);
@@ -87,6 +95,7 @@ export default function TrangCongCuThanhVien() {
         { header: "MẢNG CHUYÊN MÔN", key: "specialty", width: 22 },
         { header: "TỔ", key: "group", width: 10 },
         { header: "NGÀY SINH", key: "dob", width: 15 },
+        { header: "KỲ VÀO ĐỘI", key: "joinTerm", width: 16 },
         { header: "LINK ẢNH", key: "avatarUrl", width: 35 },
       ];
 
@@ -100,6 +109,7 @@ export default function TrangCongCuThanhVien() {
         specialty: "Hậu cần",
         group: "1",
         dob: "08/08/2006",
+        joinTerm: "HK1 2026-2027",
         avatarUrl: "https://drive.google.com/open?id=sample",
       });
 
@@ -111,6 +121,7 @@ export default function TrangCongCuThanhVien() {
         specialty: "Thiết kế",
         group: "2",
         dob: "15/03/2006",
+        joinTerm: "HK2 2025-2026",
         avatarUrl: "https://drive.google.com/open?id=sample",
       });
 
@@ -163,7 +174,7 @@ export default function TrangCongCuThanhVien() {
         Object.entries(row).forEach(([key,value])=>{norm[key.trim().toLowerCase().replace(/\s+/g," ")]=value;});
         const pick=(...keys:string[])=>String(keys.map(k=>norm[k]).find(v=>v!==undefined&&String(v).trim())||"").trim();
         const result:Record<string,unknown>={mssv:pick("mã sinh viên","mã sv","mssv")};
-        const fields:Record<string,string>={name:pick("họ và tên","họ tên","fullname"),majorAndClass:pick("ngành / lớp","ngành"),mangChuyenMon:pick("mảng chuyên môn","mảng","mang chuyen mon","mang","specialty"),ngaySinh:pick("ngày sinh","dob"),linkDriveAnh:pick("link ảnh","avatar")};
+        const fields:Record<string,string>={name:pick("họ và tên","họ tên","fullname"),majorAndClass:pick("ngành / lớp","ngành"),mangChuyenMon:pick("mảng chuyên môn","mảng","mang chuyen mon","mang","specialty"),ngaySinh:pick("ngày sinh","dob"),linkDriveAnh:pick("link ảnh","avatar"),kyVaoDoi:pick("kỳ vào đội","ky vao doi","đợt tuyển","dot tuyen")};
         Object.entries(fields).forEach(([k,v])=>{if(v)result[k]=v;});
         const group=pick("tổ","group"),department=pick("ban","department");
         if(group){if(!/^(?:tổ\s*|to_)?[1-5]$/i.test(group)&&!/^tnv$/i.test(group))throw Error("Tổ phải từ 1 đến 5 hoặc TNV.");const g=normalizeGroup(group);result.accessGroup=memberGroup(g);result.to_id=g==="TNV"?"tnv":`to_${g}`;}
@@ -312,11 +323,12 @@ export default function TrangCongCuThanhVien() {
     finally { setImporting(false); }
   };
   return <section className={styles.page}>
-    <header className={styles.header}><h1>Nhập, xuất thành viên</h1><Link href="/admin/thanh-vien" className={styles.secondary}>Danh sách thành viên</Link></header>
+    <header className={styles.header}><h1>Nhập, xuất Excel</h1><Link href="/admin/thanh-vien" className={styles.secondary}>Danh sách thành viên</Link></header>
     <nav className={styles.tabs} aria-label="Công cụ thành viên">
-      {(["Nhập Excel", "Xuất báo cáo", "Đối soát"] as const).map(name => <button key={name} aria-pressed={tab === name} disabled={importing || exporting}
-        onClick={() => { setTab(name); setProblem(""); setThongBao(null); if (name === "Xuất báo cáo") setRequested(true); }}>{name}</button>)}
+      {TABS.map(name => <button key={name} aria-pressed={tab === name} disabled={importing || exporting}
+        onClick={() => { setTab(name); setProblem(""); setThongBao(null); if (name === "Xuất danh sách") setRequested(true); }}>{name}</button>)}
     </nav>
+    {tab === "Xuất sổ đội" && <SoCaDoi />}
     {problem && <p role="alert" className={styles.error}>{problem}</p>}
     {thongBao && <p role="status" className={styles.notice}>{thongBao}</p>}
     {tab === "Nhập Excel" && <div className={styles.toolsPanel}>
@@ -332,7 +344,7 @@ export default function TrangCongCuThanhVien() {
           <button className={styles.secondary} disabled={importing} onClick={() => setImportPreview(null)}>Hủy</button></div>
       </section>}
     </div>}
-    {tab === "Xuất báo cáo" && <div className={styles.toolsPanel}>
+    {tab === "Xuất danh sách" && <div className={styles.toolsPanel}>
       {rosterError ? <p role="alert" className={styles.error}>Chưa tải được thành viên. <button className={styles.textButton} onClick={() => {setRosterError(false); setAttempt(n => n + 1);}}>Thử lại</button></p>
         : !rosterReady && <p role="status" className={styles.empty}>Đang tải danh sách thành viên…</p>}
       <fieldset className={styles.columnPicker} disabled={exporting}><legend>Cột trong danh sách</legend>

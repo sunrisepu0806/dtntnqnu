@@ -1,0 +1,45 @@
+/*
+ * Admin polish layer based on the UI/UX Pro Max guidelines
+ * (Minimalism & Swiss style, team blue kept). Loaded last in the admin layout,
+ * so it only adds shared behaviour: motion tokens, focus, feedback, reading.
+ */
+:root {
+  --ui-ease: cubic-bezier(0.2, 0, 0, 1);
+  --ui-fast: 120ms;
+  --ui-base: 180ms;
+  --ui-focus: #2262c6;
+}
+
+/* Interaction feedback: every control reacts within ~150ms (touch-feedback, state-clarity). */
+:where(.admin-content, .admin-shell, main) :is(a, button, summary, select, [role="button"], label:has(> input[type="checkbox"])) {
+  transition-property: color, background-color, border-color, box-shadow, opacity;
+  transition-duration: var(--ui-base);
+  transition-timing-function: var(--ui-ease);
+}
+:where(main, .admin-content) :is(button, summary, [role="button"], select, label[for]):not(:disabled) { cursor: pointer; }
+:where(main, .admin-content) :is(button, [role="button"]):not(:disabled):active { opacity: 0.82; transition-duration: var(--ui-fast); }
+:where(main, .admin-content) :is(button, input, select, textarea):disabled { cursor: not-allowed; }
+
+/* One visible focus ring for keyboard users across the whole admin (focus-states, focus-appearance). */
+:where(main, .admin-content) :is(a, button, summary, select, textarea, [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 3px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+
+/* Readability: line-height 1.5 for running text, balanced headings, no orphan words. */
+:where(main, .admin-content) p { line-height: 1.55; text-wrap: pretty; }
+:where(main, .admin-content) :is(h1, h2, h3) { text-wrap: balance; }
+:where(main, .admin-content) :is(td, .tabular, time) { font-variant-numeric: tabular-nums; }
+
+/* Keep focused fields clear of sticky headers and bottom bars (focus-not-obscured). */
+html { scroll-padding-block: 88px 96px; }
+
+/* Respect reduced motion everywhere, not only in individual pages (reduced-motion). */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

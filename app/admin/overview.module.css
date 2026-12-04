@@ -46,7 +46,7 @@
 .tools { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-width: 0; padding-inline: var(--inset-left) var(--inset-right); }
 .search { display: flex; align-items: center; flex: 1 1 0; gap: 10px; min-width: 0; max-width: 54%; height: 36px; padding-inline: 16px; border-radius: 50px; background: var(--paper); color: #586b82; }
 .search svg, .headerActions svg { flex: none; width: 18px; height: 18px; }
-.search input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; font-size: 14px; text-overflow: ellipsis; }
+.search input { align-self: stretch; width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; font-size: 14px; text-overflow: ellipsis; }
 .search input::placeholder { color: #586b82; }
 .search:focus-within { outline: 2px solid #5393e7; }
 .stage .search input:focus-visible { outline: 0; }
@@ -75,6 +75,9 @@
 .rail .navLinks a { color: #e4eeff; }
 .rail .navLinks [aria-current] { color: white; background: #184fa6; font-weight: 600; }
 .rail .navLinks a:not([aria-current]):hover { background: #ffffff17; }
+.navGroup { margin: 14px 0 2px; font-size: 11px; font-weight: 600; letter-spacing: .02em; }
+.rail .navGroup { color: #b9cdf0; }
+.dialog .navGroup { padding-inline: 8px; color: var(--muted); }
 .rail :is(a, button):focus-visible { outline-color: white; }
 .railStats { display: grid; gap: 16px; padding-top: 24px; margin-top: auto; }
 .railStats h2 { display: flex; align-items: center; gap: 10px; color: #e4eeff; font-size: 12px; font-weight: 600; }
@@ -131,7 +134,7 @@
 .leaderboard { margin-top: 40px; }
 .boardToolbar { flex-wrap: wrap; }
 .filters, .flow { display: flex; align-items: center; gap: 4px; }
-.filters button, .filters select, .pagination button { min-height: 30px; padding-inline: 6px; border: 0; border-radius: 5px; background: transparent; color: var(--muted); font-size: 12px; }
+.filters button, .filters select, .pagination button { min-height: 32px; padding-inline: 6px; border: 0; border-radius: 5px; background: transparent; color: var(--muted); font-size: 12px; }
 .filters button[aria-pressed=true] { color: #184fa6; background: #eaf1fb; font-weight: 600; }
 .filters select { max-width: 100%; cursor: pointer; }
 .ranking { width: 100%; margin-top: 6px; border-collapse: collapse; text-align: left; font-variant-numeric: tabular-nums; }
@@ -144,7 +147,7 @@
 /* The session count is the figure people come here for. */
 .ranking .score { color: var(--ink); font-size: 16px; font-weight: 600; }
 .nameCell { width: 29%; }
-.nameCell a { color: #223954; font-size: 12px; font-weight: 500; overflow-wrap: anywhere; }
+.nameCell a { display: inline-flex; align-items: center; min-height: 32px; color: #223954; font-size: 13px; font-weight: 500; overflow-wrap: anywhere; }
 .nameCell a:hover { color: var(--blue); text-decoration: underline; }
 .nameCell small { display: none; }
 .unitCol { width: 20%; }
@@ -152,7 +155,7 @@
 .unit small { display: block; font-size: 11px; color: #586b82; }
 .idCol { width: 22%; overflow-wrap: anywhere; }
 .rowActions { display: flex; justify-content: end; gap: 6px; }
-.rowActions > * { display: inline-grid; place-items: center; width: 29px; height: 30px; border-radius: 5px; color: #586b82; }
+.rowActions > * { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 5px; color: #586b82; }
 .rowActions > :hover, .pagination button:hover:not(:disabled) { background: #eaf1fb; color: var(--blue); }
 .rowActions svg { width: 15px; height: 15px; }
 .pagination { display: flex; align-items: center; gap: 4px; margin-top: 8px; color: var(--muted); font-size: 12px; }

@@ -34,6 +34,8 @@ export function canAccess(user: { role: string; to?: string; to_id?: string }, p
   const path = pathname.replace(/\/+$/, "");
   if (user.role === "Quản trị viên") return path === "/admin" || path.startsWith("/admin/");
   if (["/admin/duyet-diem-danh", "/admin/quan-ly"].includes(path)) return ["Tổ trưởng", "Trưởng ban Sự kiện", "Trưởng ban Truyền thông"].includes(user.role);
+  // Trưởng ban Truyền thông thêm bài Nhật ký cho web chính
+  if (user.role === "Trưởng ban Truyền thông" && (path === "/admin/web-phu" || path.startsWith("/admin/web-phu/"))) return true;
   if (user.role === "Trưởng ban Sự kiện" || user.role === "Trưởng ban Truyền thông") {
     return ["/admin/diem-danh/truong-ban/su-kien", "/admin/diem-danh/truong-ban/truyen-thong"].includes(path);
   }

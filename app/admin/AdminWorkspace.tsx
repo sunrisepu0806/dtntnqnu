@@ -3,9 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useRef, useState, type ReactNode } from "react";
+import { Fragment, useRef, useState, type ReactNode } from "react";
 import { useAdminUser, usePrepareAdminNavigation } from "@/components/admin/FirebaseSessionGate";
-import { workspaceMenuFor, NavIcon, WorkspaceIcon } from "@/components/admin/workspace-navigation";
+import { activeMenuPath, workspaceMenuFor, NavIcon, WorkspaceIcon } from "@/components/admin/workspace-navigation";
 import { attendanceRequestsPath, canAccess, homeFor } from "@/lib/permissions";
 import { logout } from "@/lib/logout";
 import styles from "./overview.module.css";
@@ -66,14 +66,17 @@ export default function AdminWorkspace({
     }
   }
 
+  const menu = workspaceMenuFor(user);
+  const active = activeMenuPath(menu, pathname);
   const navigation = (
     <nav className={styles.navLinks} aria-label="Chức năng quản trị">
-      {workspaceMenuFor(user).map(item => (
-        <Link key={item.duongDan} href={item.duongDan} aria-current={item.duongDan === pathname ? "page" : !item.exact && pathname.startsWith(item.duongDan + "/") ? "location" : undefined}
+      {menu.map((item, i) => <Fragment key={item.duongDan}>
+        {item.nhom && item.nhom !== menu[i - 1]?.nhom && <h3 className={styles.navGroup}>{item.nhom}</h3>}
+        <Link href={item.duongDan} aria-current={item.duongDan !== active ? undefined : item.duongDan === pathname ? "page" : "location"}
           onClick={() => dialog.current?.close()} onNavigate={() => prepare?.(item.duongDan)}>
           <NavIcon path={item.duongDan} /><span>{item.ten}</span>
         </Link>
-      ))}
+      </Fragment>)}
     </nav>
   );
 

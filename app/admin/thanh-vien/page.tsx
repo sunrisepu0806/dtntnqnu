@@ -6,6 +6,7 @@ import { Suspense, useEffect, useMemo, useRef, useState, type FormEvent } from "
 import { collection, onSnapshot, type DocumentData } from "firebase/firestore";
 import { QRCodeSVG } from "qrcode.react";
 import { db } from "@/lib/firebase";
+import { joinTermLabel } from "@/lib/join-term";
 import { cleanId, directoryMembers, type Member } from "@/lib/member-directory";
 import { searchKey } from "@/lib/search-text";
 import WorkspaceDialog from "@/components/admin/WorkspaceDialog";
@@ -134,7 +135,7 @@ function Directory() {
   return <section className={styles.page}>
     <header className={styles.header}><div><h1>Thành viên</h1>{ready && <p>{members.length} hồ sơ</p>}</div>
       <div className={styles.actions}><button className={styles.primary} disabled={!ready} onClick={() => setMode("new")}>Thêm thành viên</button>
-        <Link className={styles.secondary} href="/admin/thanh-vien/cong-cu"><WorkspaceIcon name="file" />Nhập, xuất dữ liệu</Link></div>
+        <Link className={styles.secondary} href="/admin/thanh-vien/cong-cu"><WorkspaceIcon name="file" />Nhập, xuất Excel</Link></div>
     </header>
     <div className={styles.toolbar}><label className={styles.search}><WorkspaceIcon name="search" />
       <input type="search" aria-label="Tìm thành viên" placeholder="Tên, MSSV, ngành hoặc lớp" value={term} onChange={e => {setTerm(e.target.value); setPage(1);}} /></label>
@@ -167,7 +168,7 @@ function Directory() {
     {selected && !mode && <WorkspaceDialog title="Hồ sơ thành viên" onDismiss={() => profile()}>
       <Identity member={selected} /><dl className={styles.facts}>{[
         ["Tổ", groupLabel(selected.group)], ["Ban", selected.department || "Chưa xếp ban"], ["Mảng chuyên môn", selected.specialty || "Chưa phân mảng"],
-        ["Ngày sinh", selected.dob || "—"], ["Ngành / lớp", selected.majorAndClass], ["Điểm hoạt động", summary ? selected.totalPoints : "—"],
+        ["Kỳ vào Đội", joinTermLabel(selected.joinTerm) || "Chưa ghi"], ["Ngày sinh", selected.dob || "—"], ["Ngành / lớp", selected.majorAndClass], ["Điểm hoạt động", summary ? selected.totalPoints : "—"],
         ["Buổi hoạt động", summary ? selected.groupSessions : "—"], ["Buổi mảng", summary ? selected.departmentSessions : "—"],
       ].map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
       <div className={styles.qr}><QRCodeSVG value={selected.studentId} size={150} marginSize={4} title={"Mã QR " + selected.studentId} /><small>Mã QR điểm danh · {selected.studentId}</small></div>

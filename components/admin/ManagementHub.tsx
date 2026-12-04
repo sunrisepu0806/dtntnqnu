@@ -24,7 +24,7 @@ const sections = [
 ] as const;
 type Section = (typeof sections)[number]["id"];
 async function get(url:string,signal?:AbortSignal){const r=await fetch(url,{cache:"no-store",signal:signal?AbortSignal.any([signal,AbortSignal.timeout(20000)]):AbortSignal.timeout(20000)});const d=await r.json();if(!r.ok)throw Error(d.error);return d;}
-export default function ManagementHub(){
+export default function ManagementHub({ initialTab }: { initialTab?: string } = {}){
   const user = useAdminUser();
   const isAdmin = user?.role === "Quản trị viên";
   const canViewRemovals = isAdmin || user?.role === "Tổ trưởng";
@@ -32,7 +32,7 @@ export default function ManagementHub(){
   const sectionContent = useRef<HTMLDivElement>(null);
   const visibleSections = sections.filter(item => (!item.adminOnly || isAdmin) && searchKey(item.label).includes(searchKey(search)));
   const [basis,setBasis]=useState("recorded");
-  const [tab,setTab]=useState<Section>("work"),[summary,setSummary]=useState<Summary|null>(null),[error,setError]=useState(""),[loading,setLoading]=useState(false),[revision,setRevision]=useState(0),[logs,setLogs]=useState<Log[]>([]),[report,setReport]=useState<Report|null>(null),[exporting,setExporting]=useState(false);
+  const [tab,setTab]=useState<Section>(sections.find(s => s.id === initialTab)?.id ?? "work"),[summary,setSummary]=useState<Summary|null>(null),[error,setError]=useState(""),[loading,setLoading]=useState(false),[revision,setRevision]=useState(0),[logs,setLogs]=useState<Log[]>([]),[report,setReport]=useState<Report|null>(null),[exporting,setExporting]=useState(false);
   const [month,setMonth]=useState(()=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Ho_Chi_Minh",year:"numeric",month:"2-digit"}).format(new Date())),[group,setGroup]=useState(""),[department,setDepartment]=useState("");
   const [failures,setFailures]=useState<{id:string;count:number;path:string;time:number}[]>([]);
   useEffect(()=>{
@@ -100,8 +100,7 @@ export default function ManagementHub(){
         {tab !== "transfer" && <button type="button" className={styles.refresh} disabled={loading}
           onClick={() => setRevision(value => value + 1)}><WorkspaceIcon name="refresh" />Làm mới</button>}
       </div>
-      <section className={workspace.quickAccess} aria-labelledby="management-shortcuts">
-        <div className={workspace.sectionHeading}><h2 id="management-shortcuts">Truy cập nhanh</h2></div>
+      <section className={workspace.quickAccess} aria-label="Các mục quản lý đội">
         <nav className={styles.folderNav} aria-label="Chức năng quản lý đội">
           {visibleSections.map(item => (
             <button type="button" className={workspace.folder + " " + styles.sectionButton} key={item.id}

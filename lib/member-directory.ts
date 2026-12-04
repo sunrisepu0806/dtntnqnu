@@ -14,6 +14,7 @@ export interface Member {
   totalSessions: number;
   totalPoints: number;
   specialty: string; // Mảng chuyên môn
+  joinTerm: string; // Kỳ vào Đội, dạng 2026-1; trống nếu chưa ghi
   createdAt?: import("firebase/firestore").Timestamp;
 }
 
@@ -114,6 +115,7 @@ export function directoryMembers(rawMembers: DocumentData[], summary: {byId:Tota
         totalSessions: calculatedSessions,
         totalPoints: totals.points,
         specialty: specialtyStr,
+        joinTerm: typeof m.kyVaoDoi === "string" ? m.kyVaoDoi : "",
         createdAt: m.createdAt,
       });
     });

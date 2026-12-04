@@ -1,15 +1,31 @@
-import { homeFor, type SessionUser } from "@/lib/permissions";
+import { attendanceReviewPath, homeFor, type SessionUser } from "@/lib/permissions";
 
-const adminMenuItems = [
+/** Một mục menu. `nhom` là tên nhóm hiện phía trên các mục cùng nhóm. */
+export type MenuItem = { ten: string; duongDan: string; exact?: boolean; nhom?: string };
+
+const thuNghiem = process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_TEST_MODE === "true";
+const adminMenuItems: MenuItem[] = [
   { ten: "Tổng quan", duongDan: "/admin", exact: true },
-  { ten: "Quản lý đội", duongDan: "/admin/quan-ly", exact: true },
-  { ten: "Điểm danh", duongDan: "/admin/diem-danh" },
-  { ten: "Thành viên", duongDan: "/admin/thanh-vien" },
-  { ten: "Xuất danh sách", duongDan: "/admin/xuat-danh-sach" },
-  { ten: "Phân quyền", duongDan: "/admin/phan-quyen" },
+  { nhom: "Điểm danh", ten: "Điểm danh", duongDan: "/admin/diem-danh" },
+  { nhom: "Điểm danh", ten: "Duyệt đề nghị", duongDan: attendanceReviewPath },
+  { nhom: "Thành viên", ten: "Danh sách thành viên", duongDan: "/admin/thanh-vien" },
+  { nhom: "Thành viên", ten: "Nhập, xuất Excel", duongDan: "/admin/thanh-vien/cong-cu" },
+  ...(thuNghiem ? [
+    { nhom: "Thành viên", ten: "Tài khoản thành viên", duongDan: "/admin/tai-khoan-thanh-vien" },
+    { nhom: "Thành viên", ten: "Thu tiền", duongDan: "/admin/thu-tien", exact: true },
+  ] : []),
+  { nhom: "Quản lý", ten: "Quản lý đội", duongDan: "/admin/quan-ly", exact: true },
+  { nhom: "Quản lý", ten: "Phân quyền", duongDan: "/admin/phan-quyen" },
+  { nhom: "Quản lý", ten: "Quản trị web phụ", duongDan: "/admin/web-phu" },
 ];
 
-export function workspaceMenuFor(user: SessionUser | null) {
+/** Mục đang mở: lấy mục khớp dài nhất, để "Duyệt đề nghị" không sáng chung với "Điểm danh". */
+export function activeMenuPath(items: MenuItem[], pathname: string) {
+  return items.filter(i => pathname === i.duongDan || (!i.exact && pathname.startsWith(i.duongDan + "/")))
+    .sort((a, b) => b.duongDan.length - a.duongDan.length)[0]?.duongDan;
+}
+
+export function workspaceMenuFor(user: SessionUser | null): MenuItem[] {
   if (!user) return [];
   if (user.role === "Quản trị viên") return adminMenuItems;
   const home = homeFor(user);
@@ -19,6 +35,7 @@ export function workspaceMenuFor(user: SessionUser | null) {
     { ten: user.role === "Tổ trưởng" ? "Không gian tổ" : "Không gian ban", duongDan: home, exact: true },
     { ten: "Đề nghị đã gửi", duongDan: "/admin/duyet-diem-danh", exact: true },
     { ten: "Quản lý đội", duongDan: "/admin/quan-ly", exact: true },
+    ...(user.role === "Trưởng ban Truyền thông" ? [{ ten: "Quản trị web phụ", duongDan: "/admin/web-phu" }] : []),
   ];
 }
 
@@ -44,18 +61,24 @@ const iconPaths = {
   member: "M3 5h18v14H3z M11 10a2 2 0 1 1-4 0 2 2 0 0 1 4 0 M6 16a3 3 0 0 1 6 0 M15 10h3 M15 14h3",
   export: "M12 3v12 m-5-5 5 5 5-5 M4 16v5h16v-5",
   access: "m12 3 8 3v6c0 4-4 7-8 9-4-2-8-5-8-9V6z m-4 9 3 3 5-6",
+  wallet: "M3 7h18v13H3z M3 7l3-4h12l3 4 M16 13h2",
   qr: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h3v3h4v4h-7",
 };
 
 function navIconName(path: string): keyof typeof iconPaths {
   if (path.includes("quet-ma") || path.includes("nghiep-vu-thu")) return "qr";
+  if (path === attendanceReviewPath) return "approval";
   if (path.startsWith("/admin/diem-danh")) return "calendar";
   switch (path) {
+    case "/admin/thanh-vien/cong-cu": return "export";
     case "/admin/duyet-diem-danh": return "approval";
     case "/admin/quan-ly": return "team";
     case "/admin/thanh-vien": return "member";
     case "/admin/xuat-danh-sach": return "export";
     case "/admin/phan-quyen": return "access";
+    case "/admin/tai-khoan-thanh-vien": return "link";
+    case "/admin/thu-tien": return "wallet";
+    case "/admin/web-phu": return "file";
     default: return "home";
   }
 }

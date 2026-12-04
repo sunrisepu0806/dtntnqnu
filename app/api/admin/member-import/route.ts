@@ -4,6 +4,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/firebase-admin";
 import { requireAdmin, verifyAdmin } from "@/lib/admin-guard";
 import { AttendanceError } from "@/lib/attendance-service";
+import { parseJoinTerm } from "@/lib/join-term";
 
 const allowed = ["name", "majorAndClass", "accessGroup", "accessDepartment", "to_id", "ban_id", "mangChuyenMon", "ngaySinh", "linkDriveAnh"];
 export async function POST(request: Request) {
@@ -27,6 +28,10 @@ export async function POST(request: Request) {
       if (fields.accessDepartment && !["su-kien", "truyen-thong"].includes(String(fields.accessDepartment))) throw new AttendanceError("Ban không hợp lệ.");
       // Explicit TNV is allowed; blank cells are omitted by the parser.
       if (row.to_id === "tnv") { fields.accessGroup = ""; fields.to_id = "tnv"; }
+      // Kỳ vào Đội: chỉ nhận đúng dạng học kỳ, để sổ thu xếp mới và cũ không nhầm
+      const joinTerm = parseJoinTerm(row.kyVaoDoi);
+      if (joinTerm === null) throw new AttendanceError(`Kỳ vào Đội chưa đúng ở MSSV ${mssv}. Ghi như HK1 2026-2027.`);
+      if (joinTerm) fields.kyVaoDoi = joinTerm;
       if (fields.name) fields.fullName = fields.name;
       if (fields.to_id) { fields.group = row.to_id === "tnv" ? "TNV" : String(fields.accessGroup); fields.to = fields.group; }
       if (fields.accessDepartment) { fields.department = fields.accessDepartment === "su-kien" ? "Sự kiện" : "Truyền thông"; fields.ban = fields.department; }

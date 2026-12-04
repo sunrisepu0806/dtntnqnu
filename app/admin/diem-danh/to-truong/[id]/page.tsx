@@ -9,6 +9,8 @@ import BulkAttendance from "@/components/admin/BulkAttendance";
 import StudentIdAttendance from "@/components/admin/StudentIdAttendance";
 import { RequestMemberRemoval } from "@/components/admin/MemberRemoval";
 import { RequestMemberTransfer } from "@/components/admin/MemberTransfer";
+import { COT_TIEN, FEE_TRIAL, FeeCell, GroupFeeSummary, useGroupFees } from "@/components/admin/GroupFeeTicks";
+import { TEN_KHOAN } from "@/lib/fee-logic";
 
 interface Member {
   id: string;
@@ -98,6 +100,8 @@ export default function TrangChiTietTo({
   const [exporting, setExporting] = useState(false);
   const [tuKhoa, setTuKhoa] = useState("");
   const [workspace, setWorkspace] = useState<"attendance" | "members">("attendance");
+  const fees = useGroupFees(toId); // bản thử: ô tích đóng tiền dây, áo, quỹ
+  const feeCols = fees.enabled ? COT_TIEN.length : 0;
 
   useEffect(() => {
     // Batch resource initialization after commit and cancel stale route setup.
@@ -328,6 +332,7 @@ export default function TrangChiTietTo({
         <div><h2 className="text-xl font-semibold text-slate-900">Thành viên tổ</h2><p className="mt-1 text-sm text-slate-600">Tra cứu thông tin và xác nhận các tiêu chí cho từng thành viên.</p></div>
         <span className="rounded-full bg-slate-100 px-3 py-1.5 text-sm font-semibold">{members.length} thành viên</span>
       </div>
+      {FEE_TRIAL && <GroupFeeSummary fees={fees} />}
       {/* THANH TÌM KIẾM & SĨ SỐ */}
       <div className="bg-white border border-slate-200 rounded-2xl p-3 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
         <div className="w-full sm:flex-1 relative">
@@ -363,6 +368,7 @@ export default function TrangChiTietTo({
           return <article key={m.id} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
             <div className="flex items-start justify-between gap-3"><div className="min-w-0"><h2 className="break-words font-semibold">{m.fullName}</h2><p className="mt-1 tabular-nums text-sm text-sky-700">{m.studentId}</p></div><span className="shrink-0 rounded-lg bg-emerald-50 px-2 py-1 text-sm font-semibold text-emerald-700">{countAttMap[sid] ?? 0} buổi</span></div>
             <p className="break-words text-sm text-slate-600">{m.majorAndClass} · {m.department}</p>
+            {fees.enabled && <div className="grid grid-cols-3 gap-2 min-w-0">{COT_TIEN.map(k => <FeeCell key={k} fees={fees} mssv={m.studentId} ten={m.fullName} khoan={k} mobile />)}</div>}
             {checklistDefs.map(def=><label key={def.id} className="flex min-h-11 items-center gap-3 rounded-lg bg-slate-50 px-3 py-2 text-sm"><input type="checkbox" className="h-5 w-5 shrink-0" checked={Boolean(checkedData[sid]?.[def.id])} onChange={()=>handleToggleCheck(m.studentId,def.id,Boolean(checkedData[sid]?.[def.id]))}/>{def.name}</label>)}
             <details className="border-t border-slate-100 pt-3"><summary className="min-h-11 cursor-pointer text-sm font-semibold text-slate-600">Quản lý thành viên</summary><div className="flex flex-wrap gap-2 pt-2"><RequestMemberRemoval id={m.id} name={m.fullName}/><RequestMemberTransfer id={m.id} name={m.fullName}/></div></details>
           </article>;
@@ -377,6 +383,7 @@ export default function TrangChiTietTo({
                 <th className="px-5 py-3.5 text-center w-12">#</th>
                 <th className="px-5 py-3.5">Họ và tên</th>
                 <th className="px-5 py-3.5">MSSV</th>
+                {fees.enabled && COT_TIEN.map(k => <th key={k} className="px-4 py-3.5 text-center">{TEN_KHOAN[k]}</th>)}
                 <th className="px-5 py-3.5">Ngành / Lớp</th>
                 <th className="px-5 py-3.5">Ban</th>
                 <th className="px-5 py-3.5 text-center">Số Buổi</th>
@@ -391,13 +398,13 @@ export default function TrangChiTietTo({
             <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
               {loading ? (
                 <tr>
-                  <td colSpan={7 + checklistDefs.length} className="text-center py-12 text-slate-600">
+                  <td colSpan={7 + feeCols + checklistDefs.length} className="text-center py-12 text-slate-600">
                     Đang đồng bộ danh sách thành viên Tổ {toId}...
                   </td>
                 </tr>
               ) : danhSachLoc.length === 0 ? (
                 <tr>
-                  <td colSpan={7 + checklistDefs.length} className="text-center py-12 text-slate-600">
+                  <td colSpan={7 + feeCols + checklistDefs.length} className="text-center py-12 text-slate-600">
                     Tổ {toId} chưa có thành viên nào phù hợp
                   </td>
                 </tr>
@@ -412,6 +419,7 @@ export default function TrangChiTietTo({
                       <td className="px-5 py-3.5 text-center tabular-nums text-slate-600">{idx + 1}</td>
                       <td className="px-5 py-3.5 font-semibold text-slate-900">{m.fullName}</td>
                       <td className="px-5 py-3.5 tabular-nums text-slate-600">{m.studentId}</td>
+                      {fees.enabled && COT_TIEN.map(k => <td key={k} className="px-4 py-3 text-center"><FeeCell fees={fees} mssv={m.studentId} ten={m.fullName} khoan={k} /></td>)}
                       <td className="px-5 py-3.5 text-slate-600">{m.majorAndClass}</td>
                       <td className="px-5 py-3.5">
                         <span className="px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold border border-slate-200 text-xs">

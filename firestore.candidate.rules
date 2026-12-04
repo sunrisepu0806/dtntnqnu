@@ -28,7 +28,10 @@ service cloud.firestore {
     function safeMember() {
       return !request.resource.data.keys().hasAny(['password', 'passwork', 'passwordHash'])
         && request.resource.data.accessGroup in ['', '1', '2', '3', '4', '5']
-        && request.resource.data.accessDepartment in ['', 'su-kien', 'truyen-thong'];
+        && request.resource.data.accessDepartment in ['', 'su-kien', 'truyen-thong']
+        // Kỳ vào Đội dạng 2026-1; sổ thu dựa vào đây để xếp thành viên mới hoặc cũ
+        && (!('kyVaoDoi' in request.resource.data) || request.resource.data.kyVaoDoi == ''
+          || (request.resource.data.kyVaoDoi is string && request.resource.data.kyVaoDoi.matches('^20[0-9][0-9]-[12]$')));
     }
     // Credentials and session authorization can only be accessed by the server.
     match /admin_accounts/{id} { allow read, write: if false; }

@@ -17,6 +17,8 @@ export async function proxy(request: NextRequest) {
     return response;
   }
   if (!canAccess(user, request.nextUrl.pathname)) return NextResponse.redirect(new URL(home, request.url));
+  // Trang Xuất danh sách cũ đã gộp vào Nhập, xuất Excel
+  if (request.nextUrl.pathname === "/admin/xuat-danh-sach") return NextResponse.redirect(new URL("/admin/thanh-vien/cong-cu?tab=so-doi", request.url));
   const response = NextResponse.next();
   response.headers.set("Cache-Control", "private, no-store");
   return response;

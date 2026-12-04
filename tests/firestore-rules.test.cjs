@@ -67,6 +67,22 @@ test('no browser role can read credentials or change its own authorization',asyn
   }
  }
 });
+test('no browser, including an admin browser, can read or write member login data',async()=>{
+ const stores=[env.unauthenticatedContext().firestore(),...Object.keys(actors).map(db)];
+ for(const store of stores) for(const col of ['member_accounts','member_login_keys','member_login_limits','member_sessions','member_password_links','member_test_outbox','fee_books']) {
+  await assertFails(getDoc(doc(store,col,'u1')));
+  await assertFails(getDocs(collection(store,col)));
+  await assertFails(setDoc(doc(store,col,'u1'),{permissions:['Thủ quỹ']}));
+  await assertFails(deleteDoc(doc(store,col,'u1')));
+ }
+});
+test('member profiles accept only a valid join term', async () => {
+ const store = db('admin');
+ await assertSucceeds(updateDoc(doc(store,'users','u1'),{kyVaoDoi:'2026-1'}));
+ await assertSucceeds(updateDoc(doc(store,'users','u1'),{kyVaoDoi:''}));
+ for (const bad of ['2026-3','HK1 2026-2027','26-1',2026,null]) await assertFails(updateDoc(doc(store,'users','u1'),{kyVaoDoi:bad}));
+ await assertFails(updateDoc(doc(db('group1'),'users','u1'),{kyVaoDoi:'2026-1'}));
+});
 test('group leaders can query only their group and edit only their checklist',async()=>{
  const store=db('group1');
  await assertSucceeds(getDocs(query(collection(store,'users'),where('accessGroup','==','1'))));

@@ -3,6 +3,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { db } from "@/lib/firebase";
 import { saveMember } from "@/lib/member-write";
 import { memberDepartment, memberGroup } from "@/lib/member-scope";
+import { joinTermLabel, joinTermOptions, termOf } from "@/lib/join-term";
 import { cleanId, formatDobString, convertDriveToDirectLink, type Member } from "@/lib/member-directory";
 import WorkspaceDialog from "@/components/admin/WorkspaceDialog";
 import styles from "../sections.module.css";
@@ -22,6 +23,10 @@ export default function MemberEditor({ member, existingIds, onDismiss, onSaved }
   const options: readonly string[] = specialties[department as keyof typeof specialties] || [];
   const [specialty, setSpecialty] = useState(member ? (member.specialty === "Chưa phân mảng" ? "" : member.specialty) : options[0] || "");
   const [busy, setBusy] = useState(false);
+  // Thành viên mới thêm thường là đợt tuyển của kỳ hiện tại
+  const [now] = useState(() => new Date());
+  const terms = joinTermOptions(now);
+  if (member?.joinTerm && !terms.includes(member.joinTerm)) terms.push(member.joinTerm);
   const [error, setError] = useState("");
   const saving = useRef(false);
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -46,7 +51,7 @@ export default function MemberEditor({ member, existingIds, onDismiss, onSaved }
         fields: { name, fullName: name, majorAndClass: val("majorAndClass"), group, to_id: groupId, to: groupId,
           accessGroup: memberGroup(group), accessDepartment: memberDepartment(department), department,
           ban_id: department === "Truyền thông" ? ["bantruyenthong"] : department === "Sự kiện" ? ["bansukien"] : [],
-          mangChuyenMon: specialty, dob, ngaySinh: dob, avatarUrl: avatar, linkDriveAnh: avatar },
+          mangChuyenMon: specialty, dob, ngaySinh: dob, avatarUrl: avatar, linkDriveAnh: avatar, kyVaoDoi: val("joinTerm") },
       });
       onSaved((member ? "Đã cập nhật hồ sơ " : "Đã thêm thành viên ") + name + ".");
     } catch (cause) {
@@ -69,6 +74,8 @@ export default function MemberEditor({ member, existingIds, onDismiss, onSaved }
         <label>Mảng chuyên môn<select aria-label="Mảng chuyên môn" value={specialty} onChange={e => setSpecialty(e.target.value)}>
           <option value="">Chưa phân mảng</option>{specialty && !options.includes(specialty) && <option>{specialty}</option>}
           {options.map(value => <option key={value}>{value}</option>)}</select></label>
+        <label>Kỳ vào Đội<select aria-label="Kỳ vào Đội" name="joinTerm" defaultValue={member ? member.joinTerm : termOf(now)}>
+          <option value="">Chưa ghi</option>{terms.map(t => <option key={t} value={t}>{joinTermLabel(t)}</option>)}</select></label>
         <label>Ngày sinh<input name="dob" placeholder="dd/mm/yyyy" defaultValue={member?.dob} /></label>
         <label>{member ? "Tổng số buổi" : "Số buổi ban đầu"}<input name="totalSessions" type="number" min="0" step="1" readOnly={!!member} defaultValue={member?.totalSessions || 0} /></label>
         <label className={styles.full}>Liên kết ảnh<input name="avatarUrl" type="url" defaultValue={member?.avatarUrl} /></label>

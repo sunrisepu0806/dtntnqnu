@@ -190,6 +190,10 @@ export default function AdminDashboardTongQuan() {
     { href: attendanceHref, label: "Theo tổ", title: attendanceLabel, meta: calendarReady ? totalEvents + " hoạt động" : "Điểm danh", icon: "calendar" },
     { href: attendanceReviewPath, label: "Phụ trách", title: "Duyệt đề nghị", meta: "Điểm danh", icon: "approval" },
     { href: "/admin/thanh-vien", label: "Toàn đội", title: "Hồ sơ thành viên", meta: loading ? "Nhân sự" : tongSoThanhVien + " thành viên", icon: "member" },
+    // Các mục của Quản lý đội, gộp vào đây để chỉ còn một chỗ Truy cập nhanh
+    { href: "/admin/quan-ly?tab=transfer", label: "Thành viên", title: "Chuyển tổ / ban", meta: "Đề nghị đổi đơn vị", icon: "team" },
+    { href: "/admin/quan-ly?tab=report", label: "Quản lý", title: "Báo cáo tháng", meta: "Xuất Excel", icon: "file" },
+    { href: "/admin/quan-ly?tab=history", label: "Quản lý", title: "Lịch sử thao tác", meta: "200 thao tác gần nhất", icon: "history" },
   ] as const;
 
   return (
@@ -207,7 +211,6 @@ export default function AdminDashboardTongQuan() {
       <section className={styles.quickAccess} aria-labelledby="overview-quick">
         <div className={styles.sectionHeading}>
           <h2 id="overview-quick">Truy cập nhanh</h2>
-          <Link href="/admin/quan-ly" aria-label="Mở quản lý đội" title="Mở quản lý đội"><WorkspaceIcon name="next" /></Link>
         </div>
         <div className={styles.shelf} data-list={listView}>
           {folders.map(folder => (
