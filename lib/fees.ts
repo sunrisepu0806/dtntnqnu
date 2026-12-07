@@ -9,7 +9,7 @@ import { memberGroup } from "@/lib/member-scope";
 import { memberTrial } from "@/lib/member-trial";
 import { groupNumber } from "@/lib/permissions";
 import {
-  coAo, coTien, daChot, dangKiemTra, daDong, daTich, tichKhoan, nhanTienTich, datChotSize, datGia, datCachThu, datMoDangKy, datMuaThem, ghiThuCong, huyThuCong, datSize, nhanDangKy, docThongBao, doiLoai, doiNghi, dongThu, kyMoiNhat, loaiTrongKy, moThu, nhanThongBao,
+  coAo, coTien, daChot, dangKiemTra, daDong, daTich, tichKhoan, nhanTienTich, datChotSize, datGia, datCachThu, datMoDangKy, datMoDangKyThe, datChotThe, nhanDangKyThe, datMuaThem, ghiThuCong, huyThuCong, datSize, nhanDangKy, docThongBao, doiLoai, doiNghi, dongThu, kyMoiNhat, loaiTrongKy, moThu, nhanThongBao,
   phieuCuaKy, taoKyMoi, xoaKyNhap, themMoi, thieuGia, timKy, tongHop, veBanNhap, KHOAN, SIZE, TEN_HINH_THUC, TEN_KHOAN, TEN_KIEU,
   type DangKyAo, type GiaoDich, type Khoan, type KieuAo, type Kho, type Ky, type MuaThem,
 } from "@/lib/fee-logic";
@@ -34,7 +34,7 @@ type AdminSession = Awaited<ReturnType<typeof requireAdmin>>;
 type Saved = {
   taiKhoan: string; idTiep: number; cuoi: Record<string, unknown> | null; nhatKy: Kho["nhatKy"]; thanhVien: Kho["thanhVien"]; giaoDich: GiaoDich[];
   // Firestore không lưu được mảng lồng trong mảng, nên món mua thêm lưu theo số thứ tự thành viên
-  ky: (Omit<Ky, "nghi" | "muaThem" | "dangKyAo" | "chotSize" | "dangKy" | "cachThu" | "huongDan"> & { nghi: number[]; muaThem: Record<string, MuaThem[]>; dangKyAo?: Record<string, DangKyAo>; chotSize?: boolean; dangKy?: boolean; cachThu?: Ky["cachThu"]; huongDan?: string })[];
+  ky: (Omit<Ky, "nghi" | "muaThem" | "dangKyAo" | "chotSize" | "dangKy" | "dangKyThe" | "chotThe" | "cachThu" | "huongDan"> & { nghi: number[]; muaThem: Record<string, MuaThem[]>; dangKyAo?: Record<string, DangKyAo>; chotSize?: boolean; dangKy?: boolean; dangKyThe?: boolean; chotThe?: boolean; cachThu?: Ky["cachThu"]; huongDan?: string })[];
 };
 type Book = { kho: Kho; idTiep: number; cuoi: Record<string, unknown> | null };
 // to: số tổ 1–5 đã chuẩn hóa, rỗng nếu hồ sơ chưa xếp tổ
@@ -55,7 +55,7 @@ function fromSaved(saved: Saved | undefined): Book | null {
       taiKhoan: saved.taiKhoan, thanhVien: saved.thanhVien, nhatKy: saved.nhatKy,
       giaoDich: new Map(saved.giaoDich.map((g) => [g.id, g])),
       ky: saved.ky.map((k) => ({ ...k, nghi: new Set(k.nghi), muaThem: new Map(Object.entries(k.muaThem).map(([so, mon]) => [Number(so), new Set(mon)])),
-        dangKyAo: new Map(Object.entries(k.dangKyAo ?? {}).map(([so, ao]) => [Number(so), ao])), chotSize: k.chotSize === true, dangKy: k.dangKy === true, cachThu: k.cachThu ?? "ca-hai", huongDan: k.huongDan ?? "",
+        dangKyAo: new Map(Object.entries(k.dangKyAo ?? {}).map(([so, ao]) => [Number(so), ao])), chotSize: k.chotSize === true, dangKy: k.dangKy === true, dangKyThe: k.dangKyThe === true, chotThe: k.chotThe === true, cachThu: k.cachThu ?? "ca-hai", huongDan: k.huongDan ?? "",
       })),
     },
   };
@@ -192,7 +192,7 @@ function view(kho: Kho, profiles: Profile[], conflicts: Conflict[], soKy?: unkno
   const paidSomething = new Set([...kho.giaoDich.values()].filter((g) => g.ky === ky.so).map((g) => g.thanhVien));
   return {
     cacKy: summary,
-    ky: { so: ky.so, ten: ky.ten, maKy: ky.maKy ?? "", chotSize: ky.chotSize, dangKy: ky.dangKy, cachThu: ky.cachThu, huongDan: ky.huongDan, trangThai: ky.trangThai, gia: ky.gia, laMoiNhat: latest, coTien: coTien(kho, ky.so), thieuGia: thieuGia(ky) },
+    ky: { so: ky.so, ten: ky.ten, maKy: ky.maKy ?? "", chotSize: ky.chotSize, dangKy: ky.dangKy, dangKyThe: ky.dangKyThe, chotThe: ky.chotThe, cachThu: ky.cachThu, huongDan: ky.huongDan, trangThai: ky.trangThai, gia: ky.gia, laMoiNhat: latest, coTien: coTien(kho, ky.so), thieuGia: thieuGia(ky) },
     hocKyTiep: nextTerms, xungDot: latest ? conflicts : [], aoTheoSize: sizeSummary(kho, ky),
     tongHop: tongHop(kho, ky),
     thanhVien: kho.thanhVien.filter((tv) => phieu.has(tv.so) || ky.trangThai === "nhap").map((tv) => {
@@ -352,6 +352,8 @@ export async function changeFees(session: AdminSession, body: Record<string, unk
         message = done(huyThuCong(kho, body.id), () => `hủy ghi nhận thu thủ công của ${who ?? "thành viên"}`);
         break;
       }
+      case "mo-dang-ky-the": message = done(datMoDangKyThe(kho, body.ky, body.mo), () => `${ky!.ten}: ${body.mo ? "mở" : "tạm đóng"} đăng kí làm thẻ`); break;
+      case "chot-the": message = done(datChotThe(kho, body.ky, body.chot), () => `${ky!.ten}: ${body.chot ? "chốt danh sách thẻ" : "mở lại đăng kí thẻ"}`); break;
       case "mo-dang-ky": message = done(datMoDangKy(kho, body.ky, body.mo), () => `${ky!.ten}: ${body.mo ? "mở" : "đóng"} đăng ký áo, dây`); break;
       case "dat-size": message = done(datSize(kho, body.ky, body.so, body.kieu, body.size, true), () => `${ky!.ten}: đăng ký ${TEN_KIEU[body.kieu as KieuAo].toLowerCase()} size ${body.size} cho ${tv!.ten}`); break;
       case "chot-size": message = done(datChotSize(kho, body.ky, body.chot), () => `${ky!.ten}: ${body.chot ? "chốt danh sách áo, dây gửi xưởng" : "mở lại đăng ký áo, dây"}`); break;
@@ -533,4 +535,12 @@ export function memberChooseExtra(accountId: string, body: Record<string, unknow
     log(kho, `${tv.ten} tự ${body.mua ? "chọn mua" : "bỏ mua"} ${TEN_KHOAN[body.khoan as Khoan].toLowerCase()} trong ${ky.ten}`);
     return memberSheets(kho, accountId);
   });
+}
+
+/** Đợt làm thẻ là kỳ thu mới nhất. Đọc trong giao dịch nếu có, để đăng kí thẻ không lọt qua lúc vừa đóng. */
+export async function dotLamThe(tx?: Transaction) {
+  const snap = tx ? await tx.get(bookRef()) : await bookRef().get();
+  const book = fromSaved(snap.data() as Saved | undefined);
+  const ky = book ? kyMoiNhat(book.kho) as Ky | undefined : undefined;
+  return ky ? { so: ky.so, ten: ky.ten, mo: nhanDangKyThe(ky), chot: ky.chotThe } : { so: 0, ten: "", mo: false, chot: false };
 }

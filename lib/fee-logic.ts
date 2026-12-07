@@ -48,6 +48,8 @@ export type Ky = {
   dangKyAo: Map<number, DangKyAo>; // kiểu và size áo của từng bạn có áo trong phiếu
   chotSize: boolean; // đã gửi số lượng cho xưởng, thành viên không tự đổi size hay mua thêm được nữa
   dangKy: boolean; // bản nháp đã mở cho thành viên đăng ký áo, dây trước khi thu tiền
+  dangKyThe: boolean; // đang mở cho thành viên đăng kí làm thẻ (miễn phí)
+  chotThe: boolean; // đã chốt danh sách thẻ để in, thành viên không tự gửi hay sửa nữa
   cachThu: CachThu;
   huongDan: string; // thủ quỹ ghi cách nộp, ví dụ nộp trực tiếp ở đâu, lúc nào
   phieu: Phieu[]; // trống khi còn là bản nháp
@@ -132,6 +134,33 @@ const phieuCua = (kho: Kho, ky: Ky, so: number) => phieuCuaKy(kho, ky).find(p =>
 
 /** Thành viên đăng ký được khi kỳ đang thu, hoặc bản nháp đã mở đăng ký áo, dây. */
 export const nhanDangKy = (ky: Ky) => ky.trangThai === 'mo' || (ky.trangThai === 'nhap' && ky.dangKy);
+
+/** Thành viên gửi, sửa đăng kí thẻ khi kỳ mở đăng kí thẻ, chưa chốt và chưa đóng thu. */
+export const nhanDangKyThe = (ky: Ky) => ky.trangThai !== 'dong' && ky.dangKyThe && !ky.chotThe;
+
+/** Mở hoặc tạm đóng đăng kí làm thẻ. Chỉ ở kỳ mới nhất và chưa đóng thu; đóng lại vẫn giữ đăng kí đã gửi. */
+export function datMoDangKyThe(kho: Kho, soKy: unknown, mo: unknown): string | null {
+  const ky = timKy(kho, soKy);
+  if (!ky) return khongCoKy;
+  if (typeof mo !== 'boolean') return 'Dữ liệu chưa đúng.';
+  if (ky !== kyMoiNhat(kho)) return 'Chỉ mở đăng kí thẻ ở kỳ mới nhất.';
+  if (ky.trangThai === 'dong') return 'Kỳ này đã đóng thu.';
+  ky.dangKyThe = mo;
+  if (mo) ky.chotThe = false;
+  return null;
+}
+
+/** Chốt danh sách thẻ để in, hoặc mở lại cho thành viên gửi tiếp. */
+export function datChotThe(kho: Kho, soKy: unknown, chot: unknown): string | null {
+  const ky = timKy(kho, soKy);
+  if (!ky) return khongCoKy;
+  if (typeof chot !== 'boolean') return 'Dữ liệu chưa đúng.';
+  if (ky !== kyMoiNhat(kho)) return 'Chỉ chốt thẻ ở kỳ mới nhất.';
+  if (chot && !ky.dangKyThe) return 'Hãy mở đăng kí thẻ trước.';
+  ky.chotThe = chot;
+  if (!chot) ky.dangKyThe = true;
+  return null;
+}
 
 export const thieuGia = (ky: Ky) => KHOAN.filter(k => ky.gia[k] <= 0);
 
@@ -330,7 +359,7 @@ export function taoKyMoi(kho: Kho, ten: unknown, maKy?: string): string | null {
   if (truoc) for (const tv of kho.thanhVien) if (tv.kyVao === truoc.so && truoc.nghi.has(tv.so)) tv.kyVao = so;
   kho.ky.push({
     so, ten: ten.trim(), ...(maKy && { maKy }), trangThai: 'nhap', gia: { ao: 0, day: 0, quy: truoc?.gia.quy ?? 0 },
-    nghi: new Set(truoc?.nghi), muaThem: new Map(), dangKyAo: new Map(), chotSize: false, dangKy: false,
+    nghi: new Set(truoc?.nghi), muaThem: new Map(), dangKyAo: new Map(), chotSize: false, dangKy: false, dangKyThe: false, chotThe: false,
     cachThu: 'thu-cong', huongDan: truoc?.huongDan || HUONG_DAN_MAC_DINH, phieu: [],
   });
   return null;

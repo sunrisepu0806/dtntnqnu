@@ -1,6 +1,7 @@
 import "server-only";
 import { FieldValue, type DocumentData } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/firebase-admin";
+import { dotLamThe } from "@/lib/fees";
 import { photoBytes, readMemberPhoto } from "@/lib/member-photos";
 import { groupNumber } from "@/lib/permissions";
 import { chu, fail, type Session } from "@/lib/web-phu";
@@ -9,6 +10,7 @@ import { chu, fail, type Session } from "@/lib/web-phu";
  * Đăng kí làm thẻ thành viên. Mỗi hồ sơ một đăng kí trong the_thanh_vien/{id hồ sơ}.
  * Thông tin in trên thẻ luôn đọc từ hồ sơ users, thành viên chỉ chọn ảnh, căn ảnh và ghi chú chỗ sai.
  * Ảnh mới thành viên gửi nằm trong đăng kí; chỉ khi BCH duyệt mới thay ảnh chính ở member_photos.
+ * Mở, đóng đăng kí theo kỳ thu mới nhất trong sổ Thu tiền (giống đăng ký áo), thẻ không thu tiền.
  */
 
 export type TrangThaiThe = "cho" | "duyet" | "tra-lai";
@@ -56,9 +58,9 @@ async function anhCua(id: string, d?: DocumentData) {
 
 /** Thành viên xem thẻ của mình: thông tin, ảnh đang dùng (ảnh mới đang chờ nếu có) và đăng kí. */
 export async function xemTheCuaToi(accountId: string) {
-  const [user, dk] = await Promise.all([adminDb().collection("users").doc(accountId).get(), ref(accountId).get()]);
+  const [user, dk, dot] = await Promise.all([adminDb().collection("users").doc(accountId).get(), ref(accountId).get(), dotLamThe()]);
   if (!user.exists || user.data()?.archived) throw fail("Không tìm thấy hồ sơ thành viên.", 404);
-  return { the: thongTinThe(accountId, user.data()!), dangKy: docDangKy(dk.data()), anh: await anhCua(accountId, dk.data()) };
+  return { the: thongTinThe(accountId, user.data()!), dangKy: docDangKy(dk.data()), anh: await anhCua(accountId, dk.data()), dot: { ten: dot.ten, mo: dot.mo, chot: dot.chot } };
 }
 
 const so = (v: unknown, min: number, max: number) => {
@@ -77,11 +79,13 @@ export async function dangKyThe(accountId: string, body: Record<string, unknown>
   await db.runTransaction(async (tx) => {
     const [user, dk, anhChinh] = await Promise.all([tx.get(db.collection("users").doc(accountId)), tx.get(ref(accountId)), tx.get(db.collection("member_photos").doc(accountId))]);
     if (!user.exists || user.data()?.archived) throw fail("Không tìm thấy hồ sơ thành viên.", 404);
+    const dot = await dotLamThe(tx);
+    if (!dot.mo) throw fail(dot.chot ? "BCH đã chốt danh sách thẻ đợt này." : "Chưa mở đăng kí làm thẻ.");
     const cu = dk.data();
     const coAnhCho = cu && (cu.anhMoi instanceof Buffer || cu.anhMoi instanceof Uint8Array);
     if (!moi && !coAnhCho && !anhChinh.exists) throw fail("Bạn tải ảnh chân dung lên trước nhé.");
     tx.set(ref(accountId), {
-      mssv: thongTinThe(accountId, user.data()!).id, trangThai: "cho", ghiChu, phanHoi: "", zoom, x, y,
+      mssv: thongTinThe(accountId, user.data()!).id, ky: dot.so, trangThai: "cho", ghiChu, phanHoi: "", zoom, x, y,
       ...(moi ? { anhMoi: moi.bytes, loaiAnhMoi: moi.loai } : {}),
       guiLuc: FieldValue.serverTimestamp(), xuLyLuc: null, nguoiXuLy: "",
     }, { merge: true });
@@ -103,7 +107,8 @@ export async function dsDangKyThe(session: Session) {
   kiemTraQuyenThe(session);
   const db = adminDb(), to = toCuaToi(session);
   const dks = await db.collection("the_thanh_vien").select("trangThai", "ghiChu", "phanHoi", "zoom", "x", "y", "guiLuc", "xuLyLuc", "nguoiXuLy", "loaiAnhMoi").get();
-  if (!dks.size) return { ds: [], admin: !to, to };
+  const dot = await dotLamThe();
+  if (!dks.size) return { ds: [], admin: !to, to, dot };
   const users = await db.getAll(...dks.docs.map((d) => db.collection("users").doc(d.id)));
   const ds = dks.docs.flatMap((d, i) => {
     const u = users[i];
@@ -113,7 +118,7 @@ export async function dsDangKyThe(session: Session) {
     const dk = docDangKy(d.data())!;
     return [{ hoSo: d.id, the, ...dk, anhMoi: !!d.data().loaiAnhMoi }];
   }).sort((a, b) => (a.trangThai === "cho" ? 0 : 1) - (b.trangThai === "cho" ? 0 : 1) || b.guiLuc.localeCompare(a.guiLuc));
-  return { ds, admin: !to, to };
+  return { ds, admin: !to, to, dot };
 }
 
 async function kiemTraHoSo(session: Session, hoSo: unknown) {

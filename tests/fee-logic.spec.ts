@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  coTien, dangKiemTra, daDong, datGia, datMuaThem, docThongBao, doiLoai, doiNghi, dongThu, kyMoiNhat, moThu, nhanThongBao, phieuCuaKy, taoKyMoi, taoMa, themMoi, tongHop, veBanNhap, type Kho,
+  coTien, dangKiemTra, daDong, datChotThe, datGia, datMoDangKyThe, nhanDangKyThe, datMuaThem, docThongBao, doiLoai, doiNghi, dongThu, kyMoiNhat, moThu, nhanThongBao, phieuCuaKy, taoKyMoi, taoMa, themMoi, tongHop, veBanNhap, type Kho,
 } from '@/lib/fee-logic';
 
 const nn = (n: number) => Math.floor(Math.random() * n);
@@ -285,3 +285,21 @@ test('thử ngẫu nhiên 300 lần qua nhiều kỳ: tổng tiền luôn khớp
   }
 });
 
+
+test('đăng kí thẻ: mở, chốt, mở lại; đóng thu thì đóng theo; chỉ kỳ mới nhất', () => {
+  const k = mo(), ky = () => kyMoiNhat(k);
+  assert.equal(nhanDangKyThe(ky()), false);
+  assert.ok(datChotThe(k, 1, true));
+  assert.equal(datMoDangKyThe(k, 1, true), null);
+  assert.equal(nhanDangKyThe(ky()), true);
+  assert.equal(datChotThe(k, 1, true), null);
+  assert.equal(nhanDangKyThe(ky()), false);
+  assert.equal(datChotThe(k, 1, false), null);
+  assert.equal(nhanDangKyThe(ky()), true);
+  assert.equal(dongThu(k, 1), null);
+  assert.equal(nhanDangKyThe(ky()), false);
+  assert.ok(datMoDangKyThe(k, 1, true));
+  assert.equal(taoKyMoi(k, 'Kỳ 2'), null);
+  assert.ok(datMoDangKyThe(k, 1, true));
+  assert.equal(nhanDangKyThe(ky()), false);
+});

@@ -118,6 +118,8 @@ export default function TheThanhVienDesk() {
     <header className={base.header}><h1>{data && !data.admin ? `Thẻ thành viên Tổ ${data.to}` : "Thẻ thành viên"}</h1>
       <button type="button" className={base.primary} disabled={busy || !dem("duyet")} onClick={inThe}>In / lưu PDF thẻ đã duyệt ({dem("duyet")})</button></header>
     <p className={styles.hint}>Thành viên đăng kí trong khu thành viên. Thông tin trên thẻ lấy từ hồ sơ; nếu thành viên ghi chú chỗ sai, sửa hồ sơ ở Danh sách thành viên rồi mới duyệt. Duyệt thì ảnh mới thay ảnh chính của hồ sơ. PDF xếp 4 thẻ một trang A4, mỗi thẻ 77 × 114 mm.</p>
+    {data && <p className={styles.hint}><strong>Đợt làm thẻ{data.dot.ten && ` (${data.dot.ten})`}: {data.dot.mo ? "đang mở đăng kí" : data.dot.chot ? "đã chốt danh sách" : "chưa mở đăng kí"}.</strong>{" "}
+      {data.admin ? <>Mở, chốt đăng kí ở trang <a href="/admin/thu-tien">Thu tiền</a>, giống đăng ký áo.</> : "Thủ quỹ mở, chốt đăng kí ở trang Thu tiền."}</p>}
 
     <div aria-live="polite">
       {notice && <p className={base.notice}>{notice}</p>}

@@ -243,6 +243,21 @@ export default function FeeDesk() {
         }}>Xóa kỳ này</button>}
       </div>}
 
+      {term?.laMoiNhat && <div className={styles.card}>
+        <h2>Đăng kí làm thẻ thành viên <span className={styles.badge} data-k={term.trangThai !== "dong" && term.dangKyThe && !term.chotThe ? "mo" : term.chotThe ? "dong" : "nhap"}>
+          {term.trangThai === "dong" ? "Đã đóng cùng kỳ" : term.chotThe ? "Đã chốt" : term.dangKyThe ? "Đang mở" : "Chưa mở"}</span></h2>
+        <p className={styles.hint} style={{ marginTop: 0 }}>Thẻ miễn phí. Mở thì thành viên vào tab Thẻ trên trang thành viên để gửi ảnh và đăng kí; chốt để không nhận thêm rồi duyệt, in ở trang{" "}
+          <a className={styles.link} href="/admin/the-thanh-vien">Thẻ thành viên</a>. Đóng thu kỳ này thì đăng kí thẻ cũng đóng.</p>
+        {term.trangThai !== "dong" && <div className={styles.row} style={{ marginTop: 12 }}>
+          {!term.dangKyThe && !term.chotThe && <button type="button" className={base.primary} disabled={busy} onClick={() => void send({ viec: "mo-dang-ky-the", ky: term.so, mo: true })}>Mở đăng kí thẻ</button>}
+          {term.dangKyThe && !term.chotThe && <>
+            <button type="button" className={base.primary} disabled={busy} onClick={() => { if (window.confirm("Chốt danh sách thẻ? Thành viên sẽ không gửi hay sửa đăng kí được nữa.")) void send({ viec: "chot-the", ky: term.so, chot: true }); }}>Chốt danh sách thẻ</button>
+            <button type="button" className={styles.link} disabled={busy} onClick={() => { if (window.confirm("Tạm đóng đăng kí thẻ? Đăng kí đã gửi vẫn được giữ.")) void send({ viec: "mo-dang-ky-the", ky: term.so, mo: false }); }}>Tạm đóng</button>
+          </>}
+          {term.chotThe && <button type="button" className={styles.link} disabled={busy} onClick={() => void send({ viec: "chot-the", ky: term.so, chot: false })}>Mở lại đăng kí thẻ</button>}
+        </div>}
+      </div>}
+
       <ol className={styles.steps} aria-label="Các bước thu tiền">
         {STEPS.map((name, i) => <li key={name} data-s={i < step ? "xong" : i === step ? "dang" : "chua"} aria-current={i === step ? "step" : undefined}>
           <span className={styles.dot}>{i < step ? "✓" : i + 1}</span><span>{name}</span>
