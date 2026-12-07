@@ -68,10 +68,12 @@ export default function TheThanhVienDesk() {
   useEffect(() => {
     if (!inAnh.length) return;
     document.body.classList.add("dang-in-the");
-    const xong = () => { document.body.classList.remove("dang-in-the"); setInAnh([]); };
+    const xong = () => { document.body.classList.remove("dang-in-the"); inAnh.forEach(u => URL.revokeObjectURL(u)); setInAnh([]); };
     window.addEventListener("afterprint", xong, { once: true });
-    // Chờ ảnh hiện ra rồi mới mở hộp in
-    const t = setTimeout(() => window.print(), 300);
+    // Chờ mọi ảnh giải mã xong rồi mới mở hộp in
+    const t = setTimeout(() => {
+      void Promise.all([...document.querySelectorAll<HTMLImageElement>("." + s.printArea + " img")].map(i => i.decode().catch(() => {}))).then(() => window.print());
+    }, 50);
     return () => { clearTimeout(t); window.removeEventListener("afterprint", xong); document.body.classList.remove("dang-in-the"); };
   }, [inAnh]);
 
@@ -101,7 +103,10 @@ export default function TheThanhVienDesk() {
         setNotice(`Đang dựng thẻ ${i + 1}/${can.length}…`);
         const c = document.createElement("canvas");
         await drawCard(c, await theCua(d), { inBan: true });
-        anh.push(c.toDataURL("image/png"));
+        // JPEG chất lượng cao, giữ bằng đường dẫn tạm: nhẹ hơn nhiều so với PNG dạng chữ khi in cả trăm thẻ
+        const blob = await new Promise<Blob | null>(xong => c.toBlob(xong, "image/jpeg", 0.95));
+        if (!blob) throw Error("toBlob");
+        anh.push(URL.createObjectURL(blob));
       }
       setNotice(`Đã dựng ${anh.length} thẻ. Trong hộp in chọn khổ A4, tỉ lệ 100% (không co giãn), hoặc Lưu thành PDF.`);
       setInAnh(anh);
