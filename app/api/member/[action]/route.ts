@@ -3,6 +3,7 @@ import { reportResponse as memberReport } from "@/lib/member-report";
 import { confirmEmail, loginMember, logoutMember, MemberError, readMember, requestEmailChange, requestPasswordLink, setMemberPassword, startPasswordChange } from "@/lib/member-accounts";
 import { memberChooseExtra, memberFees, memberSetSize } from "@/lib/fees";
 import { readMemberPhoto } from "@/lib/member-photos";
+import { dangKyThe, xemTheCuaToi } from "@/lib/the-thanh-vien";
 import { memberArea, memberServiceAllowed } from "@/lib/member-trial";
 import { thongBaoChoThanhVien } from "@/lib/thong-bao";
 import { tuDiemDanh } from "@/lib/tu-diem-danh";
@@ -18,7 +19,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   const token = request.headers.get("x-member-session");
   try {
     const text = await request.text();
-    if (text.length > 4096) throw new MemberError("Dữ liệu quá lớn.", 413);
+    // Đăng kí thẻ có thể kèm một ảnh nhỏ (tối đa 200 KB)
+    if (text.length > (action === "card-register" ? 300_000 : 4096)) throw new MemberError("Dữ liệu quá lớn.", 413);
     let body: Record<string, unknown> = {};
     if (text) { try { body = JSON.parse(text) || {}; } catch { throw new MemberError("Dữ liệu chưa hợp lệ."); } }
     switch (action) {
@@ -57,6 +59,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
         const member = await readMember(token);
         if (!member) throw new MemberError("Phiên đăng nhập đã hết hạn.", 401);
         return json(await readMemberPhoto(member.accountId) ?? { anh: null });
+      }
+      case "card":
+      case "card-register": {
+        if (!memberArea()) return json({ error: "Không tìm thấy." }, 404);
+        // Thẻ của chủ phiên; thông tin in trên thẻ lấy từ hồ sơ, không nhận từ yêu cầu
+        const member = await readMember(token);
+        if (!member) throw new MemberError("Phiên đăng nhập đã hết hạn.", 401);
+        return json(action === "card" ? await xemTheCuaToi(member.accountId) : await dangKyThe(member.accountId, body));
       }
       case "email": return json(await requestEmailChange(token, body.email, body.password));
       case "confirm-email": return json(await confirmEmail(body.token));

@@ -19,6 +19,7 @@ const sections: Record<string, string> = {
   "thu-tien": "Thu tiền",
   "web-phu": "Quản trị web phụ",
   "thong-bao": "Thông báo cho thành viên",
+  "the-thanh-vien": "Thẻ thành viên",
   "nghiep-vu-thu": "QR hoạt động",
   "duyet-diem-danh": "Đề nghị",
 };

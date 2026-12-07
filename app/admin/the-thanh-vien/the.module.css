@@ -1,0 +1,23 @@
+.filters { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.filters button { min-height: 36px; padding: 6px 12px; border: 1px solid #b8c8de; border-radius: 999px; color: #184fa6; background: white; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.filters button[aria-pressed="true"] { color: white; background: #2262c6; border-color: #2262c6; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); gap: 16px; align-items: start; }
+.item { width: 100%; display: grid; gap: 2px; padding: 10px 8px; border: 0; border-bottom: 1px solid #e4eaf2; background: none; text-align: left; font: inherit; cursor: pointer; }
+.item:hover, .item[aria-current="true"] { background: #eaf1fb; }
+.item strong { color: #223954; font-size: 15px; }
+.item span { color: #586b82; font-size: 13px; }
+.badge { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 6px; font-size: 12px; font-weight: 600; }
+.cho { color: #5c3800; background: #fff0c8; }
+.duyet { color: #13703a; background: #dff3e4; }
+.traLai { color: #a93638; background: #fff1ef; }
+.canvas { display: block; width: 100%; height: auto; border: 1px solid #e4eaf2; border-radius: 10px; }
+.note { margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; color: #5c3800; background: #fff6dc; font-size: 14px; white-space: pre-line; overflow-wrap: anywhere; }
+.printArea { display: none; }
+@media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+@media print {
+  @page { size: A4; margin: 10mm; }
+  /* Vùng in được đưa ra cuối body; khi in chỉ còn vùng này */
+  :global(body.dang-in-the) > :not(.printArea) { display: none !important; }
+  .printArea { display: grid; grid-template-columns: repeat(2, 77mm); gap: 6mm; }
+  .printArea img { width: 77mm; height: 114mm; outline: .2mm dashed #999; break-inside: avoid; }
+}

@@ -14,6 +14,7 @@ const adminMenuItems: MenuItem[] = [
   ...(khuThanhVien ? [{ nhom: "Thành viên", ten: "Tài khoản thành viên", duongDan: "/admin/tai-khoan-thanh-vien" }] : []),
   ...(khuThanhVien ? [{ nhom: "Thành viên", ten: "Thu tiền", duongDan: "/admin/thu-tien", exact: true }] : []),
   ...(khuThanhVien ? [{ nhom: "Thành viên", ten: "Thông báo", duongDan: "/admin/thong-bao" }] : []),
+  ...(khuThanhVien ? [{ nhom: "Thành viên", ten: "Thẻ thành viên", duongDan: "/admin/the-thanh-vien" }] : []),
   { nhom: "Quản lý", ten: "Quản lý đội", duongDan: "/admin/quan-ly", exact: true },
   { nhom: "Quản lý", ten: "Phân quyền", duongDan: "/admin/phan-quyen" },
   { nhom: "Quản lý", ten: "Quản trị web phụ", duongDan: "/admin/web-phu" },
@@ -37,6 +38,7 @@ export function workspaceMenuFor(user: SessionUser | null): MenuItem[] {
     { ten: "Quản lý đội", duongDan: "/admin/quan-ly", exact: true },
     ...(user.role === "Trưởng ban Truyền thông" ? [{ ten: "Quản trị web phụ", duongDan: "/admin/web-phu" }] : []),
     ...(user.role === "Tổ trưởng" && khuThanhVien ? [{ ten: "Thông báo tổ", duongDan: "/admin/thong-bao" }] : []),
+    ...(user.role === "Tổ trưởng" && khuThanhVien ? [{ ten: "Thẻ thành viên tổ", duongDan: "/admin/the-thanh-vien" }] : []),
   ];
 }
 
@@ -81,6 +83,7 @@ function navIconName(path: string): keyof typeof iconPaths {
     case "/admin/thu-tien": return "wallet";
     case "/admin/web-phu": return "file";
     case "/admin/thong-bao": return "bell";
+    case "/admin/the-thanh-vien": return "member";
     default: return "home";
   }
 }
