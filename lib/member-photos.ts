@@ -32,9 +32,12 @@ export async function saveMemberPhoto(session: Session, mssv: unknown, base64: u
   const db = adminDb();
   return db.runTransaction(async (tx) => {
     await verifyAdmin(tx, session);
-    const [byField, byId] = await Promise.all([tx.get(db.collection("users").where("mssv", "==", code)), tx.get(db.collection("users").doc(code))]);
-    const ids = new Set(byField.docs.map((d) => d.id));
-    if (byId.exists) ids.add(byId.id);
+    // Hồ sơ cũ có thể ghi mã ở ô mssv, studentId hoặc msv, dạng chữ hoặc số
+    const users = db.collection("users"), values: (string | number)[] = [code];
+    if (/^\d{1,15}$/.test(code)) values.push(Number(code));
+    const [byId, ...found] = await Promise.all([tx.get(users.doc(code)), ...["mssv", "studentId", "msv"].map((f) => tx.get(users.where(f, "in", values)))]);
+    const ids = new Set(found.flatMap((q) => q.docs.filter((d) => !d.data().archived).map((d) => d.id)));
+    if (byId.exists && !byId.data()?.archived) ids.add(byId.id);
     if (!ids.size) throw new AttendanceError(`Không có hồ sơ mã ${code}.`, 404);
     if (ids.size > 1) throw new AttendanceError(`Mã ${code} có ${ids.size} hồ sơ. Cần đối soát trước.`, 409);
     const [id] = ids;

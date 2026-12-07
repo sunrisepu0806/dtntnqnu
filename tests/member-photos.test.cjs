@@ -43,6 +43,14 @@ test('gắn ảnh theo MSSV, đọc lại đúng; sai định dạng, quá lớn
   await assert.rejects(photos.saveMemberPhoto(session, 'khongcoai' + run, webp), e => e.status === 404);
 });
 
+test('hồ sơ cũ ghi mã dạng số ở ô studentId vẫn tìm được', async () => {
+  const code = String(9100000000 + Math.floor(Math.random() * 99999));
+  const user = db.collection('users').doc('so' + code);
+  await user.set({ studentId: Number(code), name: 'Bạn số' });
+  refs.push(user, db.collection('member_photos').doc(user.id));
+  assert.equal((await photos.saveMemberPhoto(session, code, webp)).id, user.id);
+});
+
 test('phiên admin đã đổi thì không lưu được', async () => {
   await assert.rejects(photos.saveMemberPhoto({ ...session, authVersion: 'cu' }, run, webp), e => e.status === 401 || e.status === 403);
 });
