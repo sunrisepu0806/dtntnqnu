@@ -33,7 +33,7 @@ export default function TheThanhVienDesk() {
   const user = useAdminUser();
   const allowed = user?.role === "Quản trị viên" || user?.role === "Tổ trưởng";
   const [data, setData] = useState<DuLieu | null>(null);
-  const [loc, setLoc] = useState<keyof typeof TEN | "">("cho");
+  const [loc, setLoc] = useState<keyof typeof TEN | "" | "chua-gui">("cho");
   const [chon, setChon] = useState<string | null>(null);
   const [phanHoi, setPhanHoi] = useState("");
   const [error, setError] = useState("");
@@ -81,6 +81,7 @@ export default function TheThanhVienDesk() {
   if (!allowed) return <p role="alert" className={base.error}>Chỉ quản trị viên hoặc tổ trưởng mở được trang này.</p>;
 
   const ds = data?.ds.filter(d => !loc || d.trangThai === loc) ?? [];
+  const chuaGui = data?.chuaGui ?? [];
   const dem = (k: keyof typeof TEN) => data?.ds.filter(d => d.trangThai === k).length ?? 0;
 
   async function xuLy(viec: "duyet" | "tra-lai") {
@@ -119,7 +120,8 @@ export default function TheThanhVienDesk() {
       <button type="button" className={base.primary} disabled={busy || !dem("duyet")} onClick={inThe}>In / lưu PDF thẻ đã duyệt ({dem("duyet")})</button></header>
     <p className={styles.hint}>Thành viên đăng kí trong khu thành viên. Thông tin trên thẻ lấy từ hồ sơ; nếu thành viên ghi chú chỗ sai, sửa hồ sơ ở Danh sách thành viên rồi mới duyệt. Duyệt thì ảnh mới thay ảnh chính của hồ sơ. PDF xếp 4 thẻ một trang A4, mỗi thẻ 77 × 114 mm.</p>
     {data && <p className={styles.hint}><strong>Đợt làm thẻ{data.dot.ten && ` (${data.dot.ten})`}: {data.dot.mo ? "đang mở đăng kí" : data.dot.chot ? "đã chốt danh sách" : "chưa mở đăng kí"}.</strong>{" "}
-      {data.admin ? <>Mở, chốt đăng kí ở trang <a href="/admin/thu-tien">Thu tiền</a>, giống đăng ký áo.</> : "Thủ quỹ mở, chốt đăng kí ở trang Thu tiền."}</p>}
+      {data.admin ? <>Mở, chốt đăng kí ở trang <a href="/admin/thu-tien">Thu tiền</a>, giống đăng ký áo.</> : "Thủ quỹ mở, chốt đăng kí ở trang Thu tiền."}
+      {" "}Ai có dây trong kỳ (thành viên mới, thành viên cũ mua thêm dây) được tặng thẻ và bắt buộc làm thẻ; các bạn này gửi được cả khi đợt thẻ chưa mở.</p>}
 
     <div aria-live="polite">
       {notice && <p className={base.notice}>{notice}</p>}
@@ -131,13 +133,18 @@ export default function TheThanhVienDesk() {
       <div className={s.filters} role="group" aria-label="Lọc theo trạng thái">
         {(["cho", "duyet", "tra-lai"] as const).map(k => <button key={k} type="button" aria-pressed={loc === k} onClick={() => setLoc(k)}>{TEN[k]} ({dem(k)})</button>)}
         <button type="button" aria-pressed={loc === ""} onClick={() => setLoc("")}>Tất cả ({data.ds.length})</button>
+        <button type="button" aria-pressed={loc === "chua-gui"} onClick={() => setLoc("chua-gui")}>Có dây, chưa gửi ({chuaGui.length})</button>
       </div>
       <div className={s.layout}>
         <div className={styles.card}>
-          {!ds.length ? <p className={base.empty}>Không có đăng kí nào ở mục này.</p> :
+          {loc === "chua-gui" ? (!chuaGui.length ? <p className={base.empty}>Ai có dây trong kỳ cũng đã gửi đăng kí thẻ.</p> : <>
+            <p className={styles.meta}>Các bạn có dây trong kỳ nhưng chưa gửi đăng kí thẻ. Nhắc các bạn vào tab Thẻ ở khu thành viên để gửi ảnh.</p>
+            <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>{chuaGui.map(d => <li key={d.hoSo} className={s.item}>
+              <strong>{d.the.name || d.the.id}</strong><span>{d.the.id} · Tổ {d.the.team || "?"} · {d.the.role}</span></li>)}</ul></>) :
+          !ds.length ? <p className={base.empty}>Không có đăng kí nào ở mục này.</p> :
             <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>{ds.map(d => <li key={d.hoSo}>
               <button type="button" className={s.item} aria-current={d.hoSo === chon} onClick={() => { setChon(d.hoSo); setPhanHoi(""); setNotice(""); }}>
-                <strong>{d.the.name || d.the.id}<span className={`${s.badge} ${MAU[d.trangThai]}`}>{TEN[d.trangThai]}</span>{d.ghiChu && <span className={`${s.badge} ${s.cho}`}>Có ghi chú</span>}</strong>
+                <strong>{d.the.name || d.the.id}<span className={`${s.badge} ${MAU[d.trangThai]}`}>{TEN[d.trangThai]}</span>{d.batBuoc && d.kyNay && <span className={`${s.badge} ${s.duyet}`}>Kèm dây</span>}{d.ghiChu && <span className={`${s.badge} ${s.cho}`}>Có ghi chú</span>}</strong>
                 <span>{d.the.id} · Tổ {d.the.team || "?"} · {d.the.role} · gửi {time(d.guiLuc)}{d.anhMoi && " · ảnh mới"}</span>
               </button></li>)}</ul>}
         </div>

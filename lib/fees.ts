@@ -9,7 +9,7 @@ import { memberGroup } from "@/lib/member-scope";
 import { memberTrial } from "@/lib/member-trial";
 import { groupNumber } from "@/lib/permissions";
 import {
-  coAo, coTien, daChot, dangKiemTra, daDong, daTich, tichKhoan, nhanTienTich, datChotSize, datGia, datCachThu, datMoDangKy, datMoDangKyThe, datChotThe, nhanDangKyThe, datMuaThem, ghiThuCong, huyThuCong, datSize, nhanDangKy, docThongBao, doiLoai, doiNghi, dongThu, kyMoiNhat, loaiTrongKy, moThu, nhanThongBao,
+  coAo, coTien, daChot, dangKiemTra, daDong, daTich, tichKhoan, nhanTienTich, datChotSize, datGia, datCachThu, datMoDangKy, datMoDangKyThe, datChotThe, nhanDangKyThe, canLamThe, datMuaThem, ghiThuCong, huyThuCong, datSize, nhanDangKy, docThongBao, doiLoai, doiNghi, dongThu, kyMoiNhat, loaiTrongKy, moThu, nhanThongBao,
   phieuCuaKy, taoKyMoi, xoaKyNhap, themMoi, thieuGia, timKy, tongHop, veBanNhap, KHOAN, SIZE, TEN_HINH_THUC, TEN_KHOAN, TEN_KIEU,
   type DangKyAo, type GiaoDich, type Khoan, type KieuAo, type Kho, type Ky, type MuaThem,
 } from "@/lib/fee-logic";
@@ -542,5 +542,9 @@ export async function dotLamThe(tx?: Transaction) {
   const snap = tx ? await tx.get(bookRef()) : await bookRef().get();
   const book = fromSaved(snap.data() as Saved | undefined);
   const ky = book ? kyMoiNhat(book.kho) as Ky | undefined : undefined;
-  return ky ? { so: ky.so, ten: ky.ten, mo: nhanDangKyThe(ky), chot: ky.chotThe } : { so: 0, ten: "", mo: false, chot: false };
+  if (!ky) return { so: 0, ten: "", mo: false, chot: false, dong: true, batBuoc: [] as string[] };
+  // Mã hồ sơ của những bạn có dây trong kỳ, bắt buộc làm thẻ mới
+  const can = canLamThe(book!.kho, ky);
+  const batBuoc = book!.kho.thanhVien.flatMap((tv) => (tv.id && can.has(tv.so) ? [tv.id] : []));
+  return { so: ky.so, ten: ky.ten, mo: nhanDangKyThe(ky), chot: ky.chotThe, dong: ky.trangThai === "dong", batBuoc };
 }

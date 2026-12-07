@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  coTien, dangKiemTra, daDong, datChotThe, datGia, datMoDangKyThe, nhanDangKyThe, datMuaThem, docThongBao, doiLoai, doiNghi, dongThu, kyMoiNhat, moThu, nhanThongBao, phieuCuaKy, taoKyMoi, taoMa, themMoi, tongHop, veBanNhap, type Kho,
+  canLamThe, coTien, dangKiemTra, daDong, datChotThe, datGia, datMoDangKyThe, nhanDangKyThe, datMuaThem, docThongBao, doiLoai, doiNghi, dongThu, kyMoiNhat, moThu, nhanThongBao, phieuCuaKy, taoKyMoi, taoMa, themMoi, tongHop, veBanNhap, type Kho,
 } from '@/lib/fee-logic';
 
 const nn = (n: number) => Math.floor(Math.random() * n);
@@ -302,4 +302,17 @@ test('đăng kí thẻ: mở, chốt, mở lại; đóng thu thì đóng theo; c
   assert.equal(taoKyMoi(k, 'Kỳ 2'), null);
   assert.ok(datMoDangKyThe(k, 1, true));
   assert.equal(nhanDangKyThe(ky()), false);
+});
+
+test('có dây thì bắt buộc làm thẻ: thành viên mới, thành viên cũ mua thêm dây; nghỉ kỳ thì không', () => {
+  const k = nhap(), ky = () => kyMoiNhat(k);
+  assert.deepEqual([...canLamThe(k, ky())].sort(), [3, 4]);
+  assert.equal(datMuaThem(k, 1, 1, 'day', true), null);
+  assert.equal(datMuaThem(k, 1, 2, 'ao', true), null);
+  assert.deepEqual([...canLamThe(k, ky())].sort(), [1, 3, 4]);
+  assert.equal(doiNghi(k, 1, 4), null);
+  assert.deepEqual([...canLamThe(k, ky())].sort(), [1, 3]);
+  assert.equal(datGia(k, 1, GIA), null);
+  assert.equal(moThu(k, 1, nn), null);
+  assert.deepEqual([...canLamThe(k, ky())].sort(), [1, 3]);
 });

@@ -135,6 +135,13 @@ const phieuCua = (kho: Kho, ky: Ky, so: number) => phieuCuaKy(kho, ky).find(p =>
 /** Thành viên đăng ký được khi kỳ đang thu, hoặc bản nháp đã mở đăng ký áo, dây. */
 export const nhanDangKy = (ky: Ky) => ky.trangThai === 'mo' || (ky.trangThai === 'nhap' && ky.dangKy);
 
+/**
+ * Có dây trong kỳ (thành viên mới, hoặc thành viên cũ mua thêm dây) thì bắt buộc làm thẻ mới: thẻ tặng kèm dây.
+ * Trả về số của những bạn đó trong sổ.
+ */
+export const canLamThe = (kho: Kho, ky: Ky) =>
+  new Set(phieuCuaKy(kho, ky).filter(p => p.khoan.some(k => k.khoan === 'day')).map(p => p.thanhVien));
+
 /** Thành viên gửi, sửa đăng kí thẻ khi kỳ mở đăng kí thẻ, chưa chốt và chưa đóng thu. */
 export const nhanDangKyThe = (ky: Ky) => ky.trangThai !== 'dong' && ky.dangKyThe && !ky.chotThe;
 
