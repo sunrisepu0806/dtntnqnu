@@ -2,6 +2,7 @@ import { AttendanceError } from "@/lib/attendance-service";
 import { reportResponse as memberReport } from "@/lib/member-report";
 import { confirmEmail, loginMember, logoutMember, MemberError, readMember, requestEmailChange, requestPasswordLink, setMemberPassword, startPasswordChange } from "@/lib/member-accounts";
 import { memberChooseExtra, memberFees, memberSetSize } from "@/lib/fees";
+import { readMemberPhoto } from "@/lib/member-photos";
 import { memberArea, memberServiceAllowed } from "@/lib/member-trial";
 import { thongBaoChoThanhVien } from "@/lib/thong-bao";
 import { tuDiemDanh } from "@/lib/tu-diem-danh";
@@ -50,6 +51,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
         if (!member) throw new MemberError("Phiên đăng nhập đã hết hạn.", 401);
         return json({ phieu: action === "fee" ? await memberFees(member.accountId)
           : action === "fee-size" ? await memberSetSize(member.accountId, body) : await memberChooseExtra(member.accountId, body) });
+      }
+      case "photo": {
+        // Chỉ ảnh của chủ phiên
+        const member = await readMember(token);
+        if (!member) throw new MemberError("Phiên đăng nhập đã hết hạn.", 401);
+        return json(await readMemberPhoto(member.accountId) ?? { anh: null });
       }
       case "email": return json(await requestEmailChange(token, body.email, body.password));
       case "confirm-email": return json(await confirmEmail(body.token));
