@@ -17,7 +17,7 @@ export type TrangThaiThe = "cho" | "duyet" | "tra-lai";
 export type ThongTinThe = { id: string; name: string; major: string; className?: string; team: string; role: string };
 export type DangKyThe = {
   trangThai: TrangThaiThe; ghiChu: string; phanHoi: string; zoom: number; x: number; y: number;
-  anhMoi: boolean; guiLuc: string; xuLyLuc: string; nguoiXuLy: string; ky: number;
+  anhMoi: boolean; guiLuc: string; xuLyLuc: string; nguoiXuLy: string; ky: number; kyId: string;
 };
 type Dot = Awaited<ReturnType<typeof dotLamThe>>;
 
@@ -56,6 +56,8 @@ function docDangKy(d: DocumentData | undefined): DangKyThe | null {
     zoom: Number(d.zoom) || 1, x: Number(d.x) || 0, y: Number(d.y) || 0,
     anhMoi: d.anhMoi instanceof Buffer || d.anhMoi instanceof Uint8Array,
     guiLuc: iso(d.guiLuc), xuLyLuc: iso(d.xuLyLuc), nguoiXuLy: String(d.nguoiXuLy || ""), ky: Number(d.ky) || 0,
+    // Đăng kí cũ chỉ lưu số kỳ
+    kyId: String(d.kyId || d.ky || ""),
   };
 }
 
@@ -70,7 +72,10 @@ async function anhCua(id: string, d?: DocumentData) {
 export async function xemTheCuaToi(accountId: string) {
   const [user, dk, dot] = await Promise.all([adminDb().collection("users").doc(accountId).get(), ref(accountId).get(), dotLamThe()]);
   if (!user.exists || user.data()?.archived) throw fail("Không tìm thấy hồ sơ thành viên.", 404);
-  return { the: thongTinThe(accountId, user.data()!), dangKy: docDangKy(dk.data()), anh: await anhCua(accountId, dk.data()), dot: { so: dot.so, ten: dot.ten, mo: dot.mo, chot: dot.chot, ...quyenGui(accountId, dot) } };
+  const dangKy = docDangKy(dk.data());
+  // Web chính so số kỳ để biết đã gửi thẻ kỳ này chưa; đăng kí của kỳ khác (kể cả kỳ nháp đã xóa) trả số 0
+  if (dangKy) dangKy.ky = dangKy.kyId === dot.id ? dot.so : 0;
+  return { the: thongTinThe(accountId, user.data()!), dangKy, anh: await anhCua(accountId, dk.data()), dot: { so: dot.so, id: dot.id, ten: dot.ten, mo: dot.mo, chot: dot.chot, ...quyenGui(accountId, dot) } };
 }
 
 const so = (v: unknown, min: number, max: number) => {
@@ -95,7 +100,7 @@ export async function dangKyThe(accountId: string, body: Record<string, unknown>
     const coAnhCho = cu && (cu.anhMoi instanceof Buffer || cu.anhMoi instanceof Uint8Array);
     if (!moi && !coAnhCho && !anhChinh.exists) throw fail("Bạn tải ảnh chân dung lên trước nhé.");
     tx.set(ref(accountId), {
-      mssv: thongTinThe(accountId, user.data()!).id, ky: dot.so, trangThai: "cho", ghiChu, phanHoi: "", zoom, x, y,
+      mssv: thongTinThe(accountId, user.data()!).id, ky: dot.so, kyId: dot.id, trangThai: "cho", ghiChu, phanHoi: "", zoom, x, y,
       ...(moi ? { anhMoi: moi.bytes, loaiAnhMoi: moi.loai } : {}),
       guiLuc: FieldValue.serverTimestamp(), xuLyLuc: null, nguoiXuLy: "",
     }, { merge: true });
@@ -116,10 +121,10 @@ const toCuaToi = (s: Session) => (s.user.role === "Quản trị viên" ? null : 
 export async function dsDangKyThe(session: Session) {
   kiemTraQuyenThe(session);
   const db = adminDb(), to = toCuaToi(session);
-  const dks = await db.collection("the_thanh_vien").select("trangThai", "ghiChu", "phanHoi", "zoom", "x", "y", "guiLuc", "xuLyLuc", "nguoiXuLy", "loaiAnhMoi", "ky").get();
+  const dks = await db.collection("the_thanh_vien").select("trangThai", "ghiChu", "phanHoi", "zoom", "x", "y", "guiLuc", "xuLyLuc", "nguoiXuLy", "loaiAnhMoi", "ky", "kyId").get();
   const dot = await dotLamThe();
   // Bạn có dây trong kỳ mà chưa gửi đăng kí thẻ của kỳ này, để BCH nhắc
-  const daGui = new Set(dks.docs.filter((d) => Number(d.data().ky) === dot.so).map((d) => d.id));
+  const daGui = new Set(dks.docs.filter((d) => docDangKy(d.data())!.kyId === dot.id).map((d) => d.id));
   const chuaGuiIds = dot.batBuoc.filter((id) => !daGui.has(id));
   const ids = [...dks.docs.map((d) => d.id), ...chuaGuiIds];
   const users = ids.length ? await db.getAll(...ids.map((id) => db.collection("users").doc(id))) : [];
@@ -131,7 +136,7 @@ export async function dsDangKyThe(session: Session) {
     const the = theCua(users[i]);
     if (!the || (to && the.team !== to)) return [];
     const dk = docDangKy(d.data())!;
-    return [{ hoSo: d.id, the, ...dk, anhMoi: !!d.data().loaiAnhMoi, batBuoc: dot.batBuoc.includes(d.id), kyNay: dk.ky === dot.so }];
+    return [{ hoSo: d.id, the, ...dk, anhMoi: !!d.data().loaiAnhMoi, batBuoc: dot.batBuoc.includes(d.id), kyNay: dk.kyId === dot.id }];
   }).sort((a, b) => (a.trangThai === "cho" ? 0 : 1) - (b.trangThai === "cho" ? 0 : 1) || b.guiLuc.localeCompare(a.guiLuc));
   return { ds, chuaGui, admin: !to, to, dot: dotXem };
 }

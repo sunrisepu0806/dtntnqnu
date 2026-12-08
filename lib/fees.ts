@@ -1,5 +1,5 @@
 import "server-only";
-import { randomInt } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import type { DocumentData, Transaction } from "firebase-admin/firestore";
 import { verifyAdmin, type requireAdmin } from "@/lib/admin-guard";
 import { AttendanceError } from "@/lib/attendance-service";
@@ -320,7 +320,7 @@ export async function changeFees(session: AdminSession, body: Record<string, unk
     switch (body.viec) {
       case "tao-ky": {
         const hocKy = typeof body.hocKy === "string" ? body.hocKy : undefined;
-        message = done(taoKyMoi(kho, hocKy === undefined ? body.ten : `Học kỳ ${hocKy.slice(-1)} năm ${joinTermLabel(hocKy).split(" ")[1] ?? ""}`, hocKy), () => `tạo bản nháp ${kyMoiNhat(kho).ten}`);
+        message = done(taoKyMoi(kho, hocKy === undefined ? body.ten : `Học kỳ ${hocKy.slice(-1)} năm ${joinTermLabel(hocKy).split(" ")[1] ?? ""}`, hocKy, randomUUID()), () => `tạo bản nháp ${kyMoiNhat(kho).ten}`);
         // Kỳ mới gắn với học kỳ: xếp lại mới và cũ theo hồ sơ ngay
         conflicts.splice(0, conflicts.length, ...applyJoinTerms(book, profiles));
         break;
@@ -542,9 +542,10 @@ export async function dotLamThe(tx?: Transaction) {
   const snap = tx ? await tx.get(bookRef()) : await bookRef().get();
   const book = fromSaved(snap.data() as Saved | undefined);
   const ky = book ? kyMoiNhat(book.kho) as Ky | undefined : undefined;
-  if (!ky) return { so: 0, ten: "", mo: false, chot: false, dong: true, batBuoc: [] as string[] };
+  if (!ky) return { so: 0, id: "", ten: "", mo: false, chot: false, dong: true, batBuoc: [] as string[] };
   // Mã hồ sơ của những bạn có dây trong kỳ, bắt buộc làm thẻ mới
   const can = canLamThe(book!.kho, ky);
   const batBuoc = book!.kho.thanhVien.flatMap((tv) => (tv.id && can.has(tv.so) ? [tv.id] : []));
-  return { so: ky.so, ten: ky.ten, mo: nhanDangKyThe(ky), chot: ky.chotThe, dong: ky.trangThai === "dong", batBuoc };
+  // Đăng kí thẻ gắn với mã kỳ; kỳ cũ chưa có mã thì dùng số kỳ
+  return { so: ky.so, id: ky.id ?? String(ky.so), ten: ky.ten, mo: nhanDangKyThe(ky), chot: ky.chotThe, dong: ky.trangThai === "dong", batBuoc };
 }

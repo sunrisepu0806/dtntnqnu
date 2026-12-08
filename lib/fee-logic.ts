@@ -39,6 +39,9 @@ export type ThanhVien = { so: number; id?: string; ten: string; kyVao: number; m
 export type Phieu = { thanhVien: number; loai: Loai; khoan: { khoan: Khoan; soTien: number }[]; tong: number; ma: string };
 export type Ky = {
   so: number;
+  // Mã riêng của kỳ, không dùng lại: xóa bản nháp rồi tạo kỳ mới thì số kỳ có thể trùng, mã thì không.
+  // Kỳ tạo trước khi có mã thì không có.
+  id?: string;
   ten: string;
   maKy?: string; // học kỳ, dạng 2026-1; kỳ tạo theo tên tự do thì không có
   trangThai: 'nhap' | 'mo' | 'dong';
@@ -351,7 +354,7 @@ export function themMoi(kho: Kho, soKy: unknown, ten: unknown, ngauNhien: NgauNh
 }
 
 /** Tạo kỳ tiếp theo ở dạng bản nháp. Giá áo và dây phải nhập lại theo xưởng; mức quỹ được gợi ý từ kỳ trước. */
-export function taoKyMoi(kho: Kho, ten: unknown, maKy?: string): string | null {
+export function taoKyMoi(kho: Kho, ten: unknown, maKy?: string, id?: string): string | null {
   const truoc = kyMoiNhat(kho);
   if (truoc && truoc.trangThai !== 'dong') return `Hãy đóng thu ${truoc.ten} trước khi tạo kỳ mới.`;
   if (typeof ten !== 'string' || !ten.trim() || ten.trim().length > 60) return 'Bạn nhập tên kỳ nhé.';
@@ -365,7 +368,7 @@ export function taoKyMoi(kho: Kho, ten: unknown, maKy?: string): string | null {
   // Bạn mới nghỉ ngay kỳ vừa vào thì chưa đóng áo và dây, nên kỳ sau vẫn là thành viên mới
   if (truoc) for (const tv of kho.thanhVien) if (tv.kyVao === truoc.so && truoc.nghi.has(tv.so)) tv.kyVao = so;
   kho.ky.push({
-    so, ten: ten.trim(), ...(maKy && { maKy }), trangThai: 'nhap', gia: { ao: 0, day: 0, quy: truoc?.gia.quy ?? 0 },
+    so, ...(id && { id }), ten: ten.trim(), ...(maKy && { maKy }), trangThai: 'nhap', gia: { ao: 0, day: 0, quy: truoc?.gia.quy ?? 0 },
     nghi: new Set(truoc?.nghi), muaThem: new Map(), dangKyAo: new Map(), chotSize: false, dangKy: false, dangKyThe: false, chotThe: false,
     cachThu: 'thu-cong', huongDan: truoc?.huongDan || HUONG_DAN_MAC_DINH, phieu: [],
   });

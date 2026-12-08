@@ -101,3 +101,25 @@ test('đóng thu thì người có dây cũng không gửi được nữa', asyn
   await act({ viec: 'dong-thu', ky: 1 });
   await assert.rejects(gui(moi), status(400));
 });
+
+test('xóa kỳ nháp rồi tạo lại: số kỳ trùng nhưng đăng kí thẻ cũ không tính cho kỳ mới', async () => {
+  await person();
+  await fees.viewFees(session);
+  const moi = await person();
+  await act({ viec: 'tao-ky', ten: 'Kỳ 1' });
+  await gui(moi);
+  assert.equal((await the.xemTheCuaToi(moi)).dangKy.ky, 1);
+  assert.deepEqual((await the.dsDangKyThe(session)).chuaGui, []);
+  await act({ viec: 'xoa-ky', ky: 1 });
+  await act({ viec: 'tao-ky', ten: 'Kỳ 1 làm lại' });
+  const xem = await the.xemTheCuaToi(moi);
+  assert.equal(xem.dot.so, 1);
+  assert.equal(xem.dot.batBuoc, true);
+  assert.equal(xem.dangKy.ky, 0); // web chính hiểu là chưa gửi thẻ kỳ này
+  const ds = await the.dsDangKyThe(session);
+  assert.deepEqual(ds.chuaGui.map(x => x.hoSo), [moi]);
+  assert.equal(ds.ds[0].kyNay, false);
+  await gui(moi);
+  assert.equal((await the.xemTheCuaToi(moi)).dangKy.ky, 1);
+  assert.deepEqual((await the.dsDangKyThe(session)).chuaGui, []);
+});
